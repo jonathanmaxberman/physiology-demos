@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acid-base: Henderson-Hasselbalch and compensation</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* chart | readouts | controls */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1320);--ink:light-dark(#101820,#e9eef5);--mute:light-dark(#4f5b69,#a9b8ca);--line:light-dark(#d5dde7,#2a3850);--panel:light-dark(#f2f6fb,#131d2d);--acc:light-dark(#2a2ae0,#9a9aff);--accink:light-dark(#fff,#0c1320);--red:#d7263d;--sky:#1e9be0;--rose:#e05a74;--grey:light-dark(#7d8a99,#5d6b7c);--amber:#e0a030;--teal:#1f9e89}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+sub{font-size:.65em}
+.s{font:700 1em "Barlow Condensed",sans-serif;white-space:nowrap}
+.vd{position:relative;display:inline-block}.vd::before{content:"";position:absolute;left:50%;top:-.02em;width:.16em;height:.16em;border-radius:50%;background:currentColor;transform:translateX(-50%)}
+@media (min-width:1500px) and (min-height:850px){html{zoom:1.2}}
+@media (min-width:1800px) and (min-height:1000px){html{zoom:1.35}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:grid;gap:12px;padding:12px max(2vw,14px)}
+.top{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}
+.top h1{font-size:clamp(28px,3vw,40px)}
+.top p{margin:0;color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.col{display:flex;flex-direction:column;gap:10px}
+.fig{position:relative;min-height:300px;border-radius:12px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:600 15px Barlow,sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:4px;fill:var(--ink)}
+svg .sym{font:700 18px "Barlow Condensed",sans-serif}
+label{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+label output{white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:34px;accent-color:var(--acc);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button{font:500 15px Barlow,sans-serif;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 10px;cursor:pointer}
+button[aria-pressed=true],button.primary{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.num{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
+.num .sym{display:block;font:700 clamp(22px,2.1vw,28px)/1.15 "Barlow Condensed",sans-serif}
+.num b{display:block;font:700 clamp(26px,2.5vw,36px)/1 "Barlow Condensed",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.num .dec{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.num.wide{grid-column:1/-1}
+.key{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:baseline;font-size:15px}
+.key b{font:700 23px/1.1 "Barlow Condensed",sans-serif;color:var(--acc);white-space:nowrap}
+.keyh{font-size:21px;margin-bottom:4px}
+.eq{font:600 20px "Barlow Condensed",sans-serif;white-space:nowrap;overflow-x:auto}
+.src{font-size:12.5px;color:var(--mute);margin:4px 0 0}
+.msg{font-weight:600;margin:0}
+@media (min-width:1000px) and (min-height:600px){
+html,body{height:100%}
+body{overflow:hidden}
+.app{height:100%;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,.95fr);grid-template-rows:auto minmax(0,1fr)}
+.top{grid-column:1/-1}
+.col{min-height:0}
+.fig{flex:1;min-height:0}
+}
+</style>
+</head>
+<body>
+<style>
+select{font:500 15px Barlow,sans-serif;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 8px;width:100%}
+.dx{font:700 clamp(22px,2.2vw,30px)/1.1 "Barlow Condensed",sans-serif}
+.lg{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--mute)}.lg span::before{content:"";display:inline-block;width:16px;height:4px;border-radius:2px;margin-right:5px;vertical-align:3px;background:var(--c)}
+</style>
+<main class="app">
+<header class="top">
+<h1>pH is a ratio: HCO<sub>3</sub><sup>−</sup> over CO<sub>2</sub></h1>
+<p>Lungs set P<sub>CO2</sub>, kidneys set HCO<sub>3</sub><sup>−</sup>. Move either and watch pH, then check whether the other organ has compensated as expected.</p>
+</header>
+
+<div class="col">
+<div class="fig" aria-label="Davenport diagram: pH vs bicarbonate with PCO2 isopleths"><svg id="svg"></svg></div>
+<div class="panel"><div class="chips" id="chips"></div></div>
+</div>
+
+<div class="col">
+<div class="nums">
+<div class="num"><span class="sym">pH</span><b id="ph"></b><span class="dec" id="phd"></span></div>
+<div class="num"><span class="sym">HCO<sub>3</sub><sup>−</sup> : CO<sub>2</sub></span><b id="ratio"></b><span class="dec">normal ≈ 20 : 1</span></div>
+<div class="num wide"><span class="sym">Interpretation</span><span class="dx" id="dx"></span><span class="dec" id="dxd" style="font-size:14px"></span></div>
+</div>
+<div class="panel">
+<h2 class="keyh">Expected compensation</h2>
+<div class="lg" style="margin-bottom:6px"><span style="--c:var(--amber)">metabolic</span><span style="--c:var(--teal)">acute respiratory</span><span style="--c:var(--rose)">chronic respiratory</span><span style="--c:var(--grey)">P<sub>CO2</sub> isopleth (mmHg)</span></div>
+<div class="key" id="rules"></div>
+</div>
+</div>
+
+<div class="col">
+<div class="panel">
+<label for="sp"><span>Reference values</span></label>
+<select id="sp"><option value="0">Dog (Cunningham 6e)</option><option value="1">Lecture normals</option></select>
+<label for="pc" style="margin-top:8px"><span>P<sub>a</sub>CO<sub>2</sub> (lungs)</span><output id="pco"></output></label>
+<input id="pc" type="range" min="10" max="100" step="1" value="35">
+<label for="hc"><span>HCO<sub>3</sub><sup>−</sup> (kidneys, metabolism)</span><output id="hco"></output></label>
+<input id="hc" type="range" min="4" max="45" step="0.5" value="22">
+</div>
+<div class="panel">
+<div class="eq">pH = 6.1 + log ( [HCO<sub>3</sub><sup>−</sup>] / 0.03·P<sub>CO2</sub> )</div>
+<p class="src">Compensation rules for dogs from Cunningham 6e, Ch. 52: metabolic, P<sub>CO2</sub> changes 0.7 mmHg per mM HCO<sub>3</sub><sup>−</sup> (±3); respiratory, HCO<sub>3</sub><sup>−</sup> changes 0.15 (acute) or 0.35 (chronic) mM per mmHg rise and 0.25 or 0.55 per mmHg fall (±2). The textbook prints the metabolic alkalosis rule as 35 + (22 − HCO<sub>3</sub><sup>−</sup>) × 0.7; the sign is reversed here so P<sub>CO2</sub> rises. Normal pH 7.36–7.44.</p>
+</div>
+</div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const REF=[{pc:35,hc:22,lo:7.36,hi:7.44},{pc:40,hc:24,lo:7.35,hi:7.45}];
+const st={ref:0,pc:35,hc:22};
+const PRE=[["Normal",0,0],["Vomiting (gastric HCl loss)",null,30],["Diabetic ketoacidosis",null,12],["Airway obstruction (acute)",60,"ra"],["Chronic hypoventilation",60,"rc"],["Panting, heat stress",25,"la"],["Cardiac arrest (mixed)",60,14]];
+$("chips").innerHTML=PRE.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${p[0]}</button>`).join("");
+const pH=(h,p)=>6.1+Math.log10(h/(0.03*p));
+const R=()=>REF[st.ref];
+const expMetPC=h=>R().pc+(h-R().hc)*0.7;
+const expRespHC=(p,chronic)=>{const r=R();return p>=r.pc?r.hc+(p-r.pc)*(chronic?0.35:0.15):r.hc-(r.pc-p)*(chronic?0.55:0.25)};
+const interpret=()=>{const r=R(),ph=pH(st.hc,st.pc);const pcHi=st.pc>r.pc+3,pcLo=st.pc<r.pc-3,hcHi=st.hc>r.hc+2,hcLo=st.hc<r.hc-2;
+let dx="",d="";
+if(!pcHi&&!pcLo&&!hcHi&&!hcLo)return ["Normal",""];
+const acid=ph<r.lo,alk=ph>r.hi;
+const respCheck=()=>{const a=expRespHC(st.pc,false),c=expRespHC(st.pc,true);const okA=Math.abs(st.hc-a)<=2,okC=Math.abs(st.hc-c)<=2;
+return okA&&okC?"HCO₃⁻ fits acute or chronic compensation":okA?`HCO₃⁻ fits acute compensation (expected ${a.toFixed(1)})`:okC?`HCO₃⁻ fits chronic compensation (expected ${c.toFixed(1)})`:(st.hc>Math.max(a,c)+2?`HCO₃⁻ higher than expected (${a.toFixed(0)}–${c.toFixed(0)}): also a metabolic alkalosis`:st.hc<Math.min(a,c)-2?`HCO₃⁻ lower than expected (${Math.min(a,c).toFixed(0)}–${Math.max(a,c).toFixed(0)}): also a metabolic acidosis`:"between acute and chronic: subacute")};
+const metCheck=()=>{const e=expMetPC(st.hc);return Math.abs(st.pc-e)<=3?`P_CO₂ matches expected compensation (${e.toFixed(0)} ± 3)`:st.pc>e+3?`P_CO₂ higher than expected ${e.toFixed(0)}: also a respiratory acidosis`:`P_CO₂ lower than expected ${e.toFixed(0)}: also a respiratory alkalosis`};
+if(acid){if(pcHi&&hcLo){dx="Mixed respiratory and metabolic acidosis";d="Both push pH down; neither is compensating"}else if(pcHi){dx="Respiratory acidosis";d=respCheck()}else{dx="Metabolic acidosis";d=metCheck()}}
+else if(alk){if(pcLo&&hcHi){dx="Mixed respiratory and metabolic alkalosis";d="Both push pH up"}else if(pcLo){dx="Respiratory alkalosis";d=respCheck()}else{dx="Metabolic alkalosis";d=metCheck()}}
+else{if(pcHi&&hcHi){dx="Normal pH, high P_CO₂ and HCO₃⁻";d="Compensated respiratory acidosis or metabolic alkalosis, or both: history decides"}else if(pcLo&&hcLo){dx="Normal pH, low P_CO₂ and HCO₃⁻";d="Compensated metabolic acidosis or respiratory alkalosis, or both"}else{dx="Normal pH, one value off";d="Check for a mixed disorder"}}
+return [dx.replace(/P_/g,"P"),d.replace(/P_/g,"P")]};
+const svg=$("svg");
+const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const r=R();
+const ml=48,mr=20,mt=24,mb=44,X0=6.9,X1=7.8,Y1=45;
+const X=v=>ml+(W-ml-mr)*(v-X0)/(X1-X0),Y=h=>mt+(H-mt-mb)*(1-h/Y1);
+let g=`<defs><clipPath id="cp"><rect x="${ml}" y="${mt}" width="${W-ml-mr}" height="${H-mt-mb}"/></clipPath></defs>`;
+g+=`<rect x="${X(r.lo)}" y="${mt}" width="${X(r.hi)-X(r.lo)}" height="${H-mt-mb}" style="fill:var(--teal)" opacity=".1"/>`;
+g+=`<text x="${X(6.92)}" y="${H-mb-10}" style="fill:var(--red);font-size:13px">acidemia</text><text x="${X(7.78)}" y="${H-mb-10}" text-anchor="end" style="fill:var(--sky);font-size:13px">alkalemia</text>`;
+for(let h=0;h<=Y1;h+=5)g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(h)}" y2="${Y(h)}" style="stroke:var(--line)"/><text x="${ml-6}" y="${Y(h)+5}" text-anchor="end" style="font-size:13px">${h}</text>`;
+for(let v=6.9;v<=7.81;v+=0.1)g+=`<text x="${X(v)}" y="${H-mb+20}" text-anchor="middle" style="font-size:13px">${v.toFixed(1)}</text>`;
+g+=`<text x="${(ml+W)/2}" y="${H-6}" text-anchor="middle" style="font-size:13px;fill:var(--mute)">pH</text><text x="${ml}" y="${mt-8}" style="font-size:13px;fill:var(--mute)">HCO₃⁻ (mM)</text>`;
+let body="";
+// PCO2 isopleths: HCO3 = 0.03·P·10^(pH−6.1)
+for(const p of [20,30,40,60,80]){let d="";for(let v=X0;v<=X1+1e-9;v+=0.01){const h=0.03*p*Math.pow(10,v-6.1);d+=(v>X0?"L":"M")+X(v).toFixed(1)+","+Y(h).toFixed(1)}
+const vl=Math.min(X1-0.02,6.1+Math.log10((Y1-2)/(0.03*p)));body+=`<path d="${d}" fill="none" style="stroke:var(--grey)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="${X(vl)-4}" y="${Y(0.03*p*Math.pow(10,vl-6.1))+4}" text-anchor="end" style="fill:var(--mute);font-size:12px">${p}</text>`}
+const comp=(pts,col)=>`<path d="${pts.map(([h,p],i)=>(i?"L":"M")+X(pH(h,p)).toFixed(1)+","+Y(h).toFixed(1)).join("")}" fill="none" style="stroke:${col}" stroke-width="3" opacity=".8"/>`;
+const met=[];for(let h=6;h<=40;h+=0.5)met.push([h,expMetPC(h)]);
+const ra=[],rc=[];for(let p=15;p<=95;p+=1){ra.push([expRespHC(p,false),p]);rc.push([expRespHC(p,true),p])}
+body+=comp(met,"var(--amber)")+comp(ra,"var(--teal)")+comp(rc,"var(--rose)");
+g+=`<g clip-path="url(#cp)">${body}</g>`;
+g+=`<circle cx="${X(pH(r.hc,r.pc))}" cy="${Y(r.hc)}" r="5" style="fill:var(--grey)"/>`;
+const ph=pH(st.hc,st.pc),cx=Math.max(ml,Math.min(W-mr,X(ph)));
+g+=`<circle cx="${cx}" cy="${Y(st.hc)}" r="10" style="fill:var(--acc)" stroke="#fff" stroke-width="3"/>`;
+svg.innerHTML=g};
+new ResizeObserver(draw).observe(svg);
+const render=()=>{const r=R(),ph=pH(st.hc,st.pc);
+$("pco").textContent=st.pc+" mmHg";$("hco").textContent=st.hc+" mM";
+$("ph").textContent=ph.toFixed(2);$("phd").textContent=ph<r.lo?"acidemia":ph>r.hi?"alkalemia":"within normal";
+$("ratio").textContent=(st.hc/(0.03*st.pc)).toFixed(1)+" : 1";
+const [dx,d]=interpret();$("dx").textContent=dx;$("dxd").textContent=d;
+$("rules").innerHTML=`<b style="color:var(--amber)">Met.</b><span>P<sub>CO2</sub> = ${r.pc} + 0.7 × (HCO<sub>3</sub><sup>−</sup> − ${r.hc})</span><b style="color:var(--teal)">Acute</b><span>HCO<sub>3</sub><sup>−</sup> ±0.15 per mmHg up, 0.25 down</span><b style="color:var(--rose)">Chronic</b><span>HCO<sub>3</sub><sup>−</sup> ±0.35 per mmHg up, 0.55 down</span>`;
+document.querySelectorAll("#chips button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.i===st.pre)));
+draw()};
+const sync=()=>{$("pc").value=st.pc;$("hc").value=st.hc;render()};
+$("pc").addEventListener("input",e=>{st.pc=+e.target.value;st.pre=-1;render()});
+$("hc").addEventListener("input",e=>{st.hc=+e.target.value;st.pre=-1;render()});
+$("sp").addEventListener("change",e=>{st.ref=+e.target.value;st.pre=0;st.pc=R().pc;st.hc=R().hc;sync()});
+const applyPre=i=>{const p=PRE[i],r=R();st.pre=i;
+if(i===0){st.pc=r.pc;st.hc=r.hc}
+else if(p[1]===null){st.hc=p[2];st.pc=Math.round(expMetPC(p[2]))}
+else if(typeof p[2]==="string"){const pc=p[1]+(r.pc-35);st.pc=pc;st.hc=Math.round(expRespHC(pc,p[2]==="rc")*2)/2;if(p[2]==="la"){st.pc=p[1];st.hc=Math.round(expRespHC(p[1],false)*2)/2}}
+else{st.pc=p[1];st.hc=p[2]}sync()};
+$("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;applyPre(+b.dataset.i)});
+st.pre=0;sync();
+}
+</script>
+
+</body>
+</html>

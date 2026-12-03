@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ventilation-perfusion ratio</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* chart | readouts | controls */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1320);--ink:light-dark(#101820,#e9eef5);--mute:light-dark(#4f5b69,#a9b8ca);--line:light-dark(#d5dde7,#2a3850);--panel:light-dark(#f2f6fb,#131d2d);--acc:light-dark(#2a2ae0,#9a9aff);--accink:light-dark(#fff,#0c1320);--red:#d7263d;--sky:#1e9be0;--rose:#e05a74;--grey:light-dark(#7d8a99,#5d6b7c);--amber:#e0a030;--teal:#1f9e89}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+sub{font-size:.65em}
+.s{font:700 1em "Barlow Condensed",sans-serif;white-space:nowrap}
+.vd{position:relative;display:inline-block}.vd::before{content:"";position:absolute;left:50%;top:-.02em;width:.16em;height:.16em;border-radius:50%;background:currentColor;transform:translateX(-50%)}
+@media (min-width:1500px) and (min-height:850px){html{zoom:1.2}}
+@media (min-width:1800px) and (min-height:1000px){html{zoom:1.35}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:grid;gap:12px;padding:12px max(2vw,14px)}
+.top{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}
+.top h1{font-size:clamp(28px,3vw,40px)}
+.top p{margin:0;color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.col{display:flex;flex-direction:column;gap:10px}
+.fig{position:relative;min-height:300px;border-radius:12px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:600 15px Barlow,sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:4px;fill:var(--ink)}
+svg .sym{font:700 18px "Barlow Condensed",sans-serif}
+label{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+label output{white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:34px;accent-color:var(--acc);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button{font:500 15px Barlow,sans-serif;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 10px;cursor:pointer}
+button[aria-pressed=true],button.primary{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.num{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
+.num .sym{display:block;font:700 clamp(22px,2.1vw,28px)/1.15 "Barlow Condensed",sans-serif}
+.num b{display:block;font:700 clamp(26px,2.5vw,36px)/1 "Barlow Condensed",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.num .dec{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.num.wide{grid-column:1/-1}
+.key{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:baseline;font-size:15px}
+.key b{font:700 23px/1.1 "Barlow Condensed",sans-serif;color:var(--acc);white-space:nowrap}
+.keyh{font-size:21px;margin-bottom:4px}
+.eq{font:600 20px "Barlow Condensed",sans-serif;white-space:nowrap;overflow-x:auto}
+.src{font-size:12.5px;color:var(--mute);margin:4px 0 0}
+.msg{font-weight:600;margin:0}
+@media (min-width:1000px) and (min-height:600px){
+html,body{height:100%}
+body{overflow:hidden}
+.app{height:100%;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,.95fr);grid-template-rows:auto minmax(0,1fr)}
+.top{grid-column:1/-1}
+.col{min-height:0}
+.fig{flex:1;min-height:0}
+}
+</style>
+</head>
+<body>
+<style>
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:-4px}
+</style>
+<main class="app">
+<header class="top">
+<h1>Every lung unit sits on one line</h1>
+<p>The ratio of ventilation to blood flow sets a unit's gas. Slide from shunt (no air) to dead space (no blood) and P<sub>A</sub>O<sub>2</sub> and P<sub>A</sub>CO<sub>2</sub> trade places.</p>
+</header>
+
+<div class="col">
+<div class="fig" aria-label="O2-CO2 diagram with the ventilation-perfusion line"><svg id="svg"></svg></div>
+<div class="panel"><div class="chips" id="chips"></div></div>
+</div>
+
+<div class="col">
+<div class="nums">
+<div class="num wide"><span class="sym"><span class="vd">V</span><sub>A</sub>/<span class="vd">Q</span></span><b id="r"></b><span class="dec" id="rd"></span></div>
+<div class="num"><span class="sym">P<sub>A</sub>O<sub>2</sub></span><b id="po"></b><span class="dec">mmHg in this unit</span></div>
+<div class="num"><span class="sym">P<sub>A</sub>CO<sub>2</sub></span><b id="pc"></b><span class="dec">mmHg in this unit</span></div>
+<div class="num"><span class="sym">End-capillary S<sub>O2</sub></span><b id="so"></b><span class="dec">blood leaving the unit</span></div>
+<div class="num"><span class="sym">C<sub>c'</sub>O<sub>2</sub></span><b id="co"></b><span class="dec">mL O<sub>2</sub>/dL</span></div>
+</div>
+<div class="panel">
+<h2 class="keyh">Reading the symbols</h2>
+<div class="key">
+<b><span class="vd">V</span><sub>A</sub></b><span>alveolar ventilation of the unit</span>
+<b><span class="vd">Q</span></b><span>blood flow to the unit</span>
+<b><span class="s">I</span></b><span>inspired gas: P<sub>O2</sub> 150, P<sub>CO2</sub> 0</span>
+<b><span class="vd">v</span></b><span>mixed venous blood: P<sub>O2</sub> 40, P<sub>CO2</sub> 45</span>
+</div>
+</div>
+</div>
+
+<div class="col">
+<div class="panel">
+<label for="rs"><span><span class="vd">V</span><sub>A</sub>/<span class="vd">Q</span> of the unit</span><output id="ro"></output></label>
+<input id="rs" type="range" min="0" max="100" step="1" value="50">
+<div class="ends"><span>0 · shunt</span><span>0.8 · normal</span><span>∞ · dead space</span></div>
+<p class="hint" style="margin-top:8px">Low <span class="vd">V</span>/<span class="vd">Q</span>: airway narrowed or flooded (bronchospasm, mucus, pneumonia). High <span class="vd">V</span>/<span class="vd">Q</span>: blood flow lost (embolus, low cardiac output, overdistended alveoli).</p>
+</div>
+<div class="panel">
+<h2 class="keyh">Why low units matter more</h2>
+<p style="margin:0">Blood from low-<span class="vd">V</span>/<span class="vd">Q</span> units arrives desaturated. High-<span class="vd">V</span>/<span class="vd">Q</span> units can't make up for it: their blood is already near 100% saturated, so extra P<sub>O2</sub> adds almost no content. CO<sub>2</sub> is different: its content curve is nearly linear, so well-ventilated units can offset poorly ventilated ones.</p>
+</div>
+<div class="panel">
+<p class="src">Single unit at sea level, R not fixed. Mass balance: <span class="vd">V</span><sub>A</sub>(P<sub>I</sub>O<sub>2</sub> − P<sub>A</sub>O<sub>2</sub>) = <span class="vd">Q</span>(P<sub>B</sub>−47)(C<sub>c'</sub> − C<sub><span class="vd">v</span></sub>) for O<sub>2</sub>, and likewise for CO<sub>2</sub>. Hb 15, P<sub>50</sub> 26.6; CO<sub>2</sub> content ≈ 5.8·P<sub>CO2</sub><sup>0.573</sup> mL/dL (fits 48 at 40 and 52 at 46). Apex and base values are for an upright human (West, Respiratory Physiology). Quadrupeds show much smaller top-to-bottom differences.</p>
+</div>
+</div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const HB=15,P50=26.6,N=2.7,PB=760,PI=0.2093*(PB-47),PVO=40,PVC=45;
+const CO=p=>{const x=Math.pow(Math.max(p,0)/P50,N);return 1.34*HB*x/(1+x)+0.003*p};
+const SO=p=>{const x=Math.pow(Math.max(p,0)/P50,N);return x/(1+x)};
+const CC=p=>5.8*Math.pow(Math.max(p,0),0.573);
+const solve=r=>{if(r<=0)return {o:PVO,c:PVC};if(!isFinite(r))return {o:PI,c:0};
+let lo=PVO,hi=PI;for(let i=0;i<60;i++){const m=(lo+hi)/2;const f=r*(PI-m)-(PB-47)*(CO(m)-CO(PVO))/100;f>0?lo=m:hi=m}const o=(lo+hi)/2;
+lo=0;hi=PVC;for(let i=0;i<60;i++){const m=(lo+hi)/2;const f=r*m-(PB-47)*(CC(PVC)-CC(m))/100;f>0?hi=m:lo=m}return {o,c:(lo+hi)/2}};
+// slider 0..100 -> V/Q: 0 = shunt, 100 = dead space, otherwise log scale 0.01..100
+const toR=v=>v<=0?0:v>=100?Infinity:Math.pow(10,-2+4*(v-1)/98);
+const fromR=r=>r<=0?0:!isFinite(r)?100:Math.round(1+98*(Math.log10(r)+2)/4);
+const PRE=[["Shunt",0],["Low (pneumonia)",0.1],["Base, upright",0.63],["Normal",0.8],["Apex, upright",3.3],["High (embolus)",10],["Dead space",Infinity]];
+$("chips").innerHTML=PRE.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${p[0]}</button>`).join("");
+const st={r:0.8,pre:3};
+const line=[];for(let v=0;v<=100;v+=1)line.push([toR(v),solve(toR(v))]);
+const svg=$("svg");
+const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+const ml=54,mr=24,mt=24,mb=44;const X=o=>ml+(W-ml-mr)*o/160,Y=c=>mt+(H-mt-mb)*(1-c/50);
+let g="";
+for(let c=0;c<=50;c+=10)g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(c)}" y2="${Y(c)}" style="stroke:var(--line)"/><text x="${ml-6}" y="${Y(c)+5}" text-anchor="end" style="font-size:13px">${c}</text>`;
+for(let o=0;o<=160;o+=20)g+=`<text x="${X(o)}" y="${H-mb+20}" text-anchor="middle" style="font-size:13px">${o}</text>`;
+g+=`<text x="${(ml+W)/2}" y="${H-6}" text-anchor="middle" style="font-size:13px;fill:var(--mute)">P<tspan baseline-shift="sub" font-size="10">O2</tspan> (mmHg)</text><text x="${ml}" y="${mt-8}" style="font-size:13px;fill:var(--mute)">P<tspan baseline-shift="sub" font-size="10">CO2</tspan> (mmHg)</text>`;
+g+=`<path d="${line.map(([r,p],i)=>(i?"L":"M")+X(p.o).toFixed(1)+","+Y(p.c).toFixed(1)).join("")}" fill="none" style="stroke:var(--grey)" stroke-width="3"/>`;
+for(const [lab,r] of [["0.3",0.3],["0.8",0.8],["3.3",3.3],["10",10]]){const p=solve(r);g+=`<circle cx="${X(p.o)}" cy="${Y(p.c)}" r="3.5" style="fill:var(--grey)"/><text x="${X(p.o)+6}" y="${Y(p.c)-8}" style="font-size:12px;fill:var(--mute)">${lab}</text>`}
+const v=solve(0),i=solve(Infinity);
+g+=`<circle cx="${X(v.o)}" cy="${Y(v.c)}" r="6" style="fill:var(--rose)"/><text x="${X(v.o)+4}" y="${Y(v.c)-12}" style="fill:var(--rose)">mixed venous · shunt (0)</text>`;
+g+=`<circle cx="${X(i.o)}" cy="${Y(i.c)}" r="6" style="fill:var(--sky)"/><text x="${X(i.o)-8}" y="${Y(i.c)-12}" text-anchor="end" style="fill:var(--sky)">I · dead space (∞)</text>`;
+const p=solve(st.r);
+g+=`<line x1="${X(p.o)}" x2="${X(p.o)}" y1="${Y(p.c)}" y2="${Y(0)}" style="stroke:var(--acc)" stroke-dasharray="4 3"/><line x1="${ml}" x2="${X(p.o)}" y1="${Y(p.c)}" y2="${Y(p.c)}" style="stroke:var(--acc)" stroke-dasharray="4 3"/>`;
+g+=`<circle cx="${X(p.o)}" cy="${Y(p.c)}" r="10" style="fill:var(--acc)" stroke="#fff" stroke-width="3"/>`;
+svg.innerHTML=g};
+new ResizeObserver(draw).observe(svg);
+const fr=r=>r===0?"0":!isFinite(r)?"∞":r<0.1?r.toFixed(2):r<10?r.toFixed(2).replace(/0$/,""):r.toFixed(0);
+const render=()=>{const p=solve(st.r);
+$("r").textContent=fr(st.r);$("ro").textContent=fr(st.r);
+$("rd").textContent=st.r===0?"perfused, not ventilated: blood leaves as mixed venous":!isFinite(st.r)?"ventilated, not perfused: gas stays inspired":st.r<0.5?"low: under-ventilated for its blood flow":st.r>2?"high: over-ventilated for its blood flow":"well matched";
+$("po").textContent=Math.round(p.o);$("pc").textContent=Math.round(p.c);
+$("so").textContent=isFinite(st.r)?Math.round(SO(p.o)*100)+"%":"no blood";$("co").textContent=isFinite(st.r)?CO(p.o).toFixed(1):"–";
+document.querySelectorAll("#chips button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.i===st.pre)));
+draw()};
+$("rs").addEventListener("input",e=>{st.r=toR(+e.target.value);st.pre=-1;render()});
+$("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.pre=+b.dataset.i;st.r=PRE[st.pre][1];$("rs").value=fromR(st.r);render()});
+$("rs").value=fromR(0.8);render();
+}
+</script>
+
+</body>
+</html>

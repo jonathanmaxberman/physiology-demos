@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Haldane effect and CO2 content</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* chart | readouts | controls */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1320);--ink:light-dark(#101820,#e9eef5);--mute:light-dark(#4f5b69,#a9b8ca);--line:light-dark(#d5dde7,#2a3850);--panel:light-dark(#f2f6fb,#131d2d);--acc:light-dark(#2a2ae0,#9a9aff);--accink:light-dark(#fff,#0c1320);--red:#d7263d;--sky:#1e9be0;--rose:#e05a74;--grey:light-dark(#7d8a99,#5d6b7c);--amber:#e0a030;--teal:#1f9e89}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+sub{font-size:.65em}
+.s{font:700 1em "Barlow Condensed",sans-serif;white-space:nowrap}
+.vd{position:relative;display:inline-block}.vd::before{content:"";position:absolute;left:50%;top:-.02em;width:.16em;height:.16em;border-radius:50%;background:currentColor;transform:translateX(-50%)}
+@media (min-width:1500px) and (min-height:850px){html{zoom:1.2}}
+@media (min-width:1800px) and (min-height:1000px){html{zoom:1.35}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:grid;gap:12px;padding:12px max(2vw,14px)}
+.top{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}
+.top h1{font-size:clamp(28px,3vw,40px)}
+.top p{margin:0;color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.col{display:flex;flex-direction:column;gap:10px}
+.fig{position:relative;min-height:300px;border-radius:12px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:600 15px Barlow,sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:4px;fill:var(--ink)}
+svg .sym{font:700 18px "Barlow Condensed",sans-serif}
+label{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+label output{white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:34px;accent-color:var(--acc);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button{font:500 15px Barlow,sans-serif;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 10px;cursor:pointer}
+button[aria-pressed=true],button.primary{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.num{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
+.num .sym{display:block;font:700 clamp(22px,2.1vw,28px)/1.15 "Barlow Condensed",sans-serif}
+.num b{display:block;font:700 clamp(26px,2.5vw,36px)/1 "Barlow Condensed",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.num .dec{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.num.wide{grid-column:1/-1}
+.key{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:baseline;font-size:15px}
+.key b{font:700 23px/1.1 "Barlow Condensed",sans-serif;color:var(--acc);white-space:nowrap}
+.keyh{font-size:21px;margin-bottom:4px}
+.eq{font:600 20px "Barlow Condensed",sans-serif;white-space:nowrap;overflow-x:auto}
+.src{font-size:12.5px;color:var(--mute);margin:4px 0 0}
+.msg{font-weight:600;margin:0}
+@media (min-width:1000px) and (min-height:600px){
+html,body{height:100%}
+body{overflow:hidden}
+.app{height:100%;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,.95fr);grid-template-rows:auto minmax(0,1fr)}
+.top{grid-column:1/-1}
+.col{min-height:0}
+.fig{flex:1;min-height:0}
+}
+</style>
+</head>
+<body>
+<style>
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.split{display:flex;height:22px;border-radius:6px;overflow:hidden;margin-top:6px}
+.split i{display:block;height:100%}
+.lg{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--mute);margin-top:4px}.lg span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+</style>
+<main class="app">
+<header class="top">
+<h1>Dropping O<sub>2</sub> lets blood pick up CO<sub>2</sub></h1>
+<p>The Haldane effect: deoxygenated Hb binds more CO<sub>2</sub> and more H<sup>+</sup>. In tissue that helps load CO<sub>2</sub>; in the lung, oxygen pushes it off.</p>
+</header>
+
+<div class="col">
+<div class="fig" aria-label="CO2 content curves for oxygenated and deoxygenated blood"><svg id="svg"></svg></div>
+<div class="panel"><div class="chips" id="chips"></div></div>
+</div>
+
+<div class="col">
+<div class="nums">
+<div class="num"><span class="sym">C<sub>a</sub>CO<sub>2</sub></span><b id="ca"></b><span class="dec">mL/dL arterial</span></div>
+<div class="num"><span class="sym">C<sub><span class="vd">v</span></sub>CO<sub>2</sub></span><b id="cv"></b><span class="dec">mL/dL venous</span></div>
+<div class="num wide"><span class="sym">Picked up in tissue</span><b id="dd"></b>
+<div class="split"><i id="b1" style="background:var(--acc)"></i><i id="b2" style="background:var(--amber)"></i></div>
+<div class="lg"><span style="--c:var(--acc)" id="l1"></span><span style="--c:var(--amber)" id="l2"></span></div>
+</div>
+</div>
+<div class="panel">
+<h2 class="keyh">How blood carries CO<sub>2</sub></h2>
+<div class="key">
+<b>HCO<sub>3</sub><sup>−</sup></b><span>about 90% of arterial CO<sub>2</sub>; made in RBCs by carbonic anhydrase, then Cl<sup>−</sup> shift</span>
+<b>Carbamino</b><span>CO<sub>2</sub> bound to Hb amino groups; more on deoxy-Hb</span>
+<b>Dissolved</b><span>about 5%; 20× more soluble than O<sub>2</sub></span>
+</div>
+</div>
+</div>
+
+<div class="col">
+<div class="panel">
+<div class="two">
+<div><label for="pa"><span>P<sub>a</sub>CO<sub>2</sub></span><output id="pao"></output></label><input id="pa" type="range" min="20" max="70" step="1" value="40"></div>
+<div><label for="sa"><span>S<sub>a</sub>O<sub>2</sub></span><output id="sao"></output></label><input id="sa" type="range" min="50" max="100" step="1" value="97"></div>
+<div><label for="pv"><span>P<sub><span class="vd">v</span></sub>CO<sub>2</sub></span><output id="pvo"></output></label><input id="pv" type="range" min="20" max="80" step="1" value="46"></div>
+<div><label for="sv"><span>S<sub><span class="vd">v</span></sub>O<sub>2</sub></span><output id="svo"></output></label><input id="sv" type="range" min="10" max="100" step="1" value="75"></div>
+</div>
+<label for="hb"><span>Hb</span><output id="hbo"></output></label>
+<input id="hb" type="range" min="5" max="22" step="0.5" value="15">
+<p class="hint">Larger Hb = larger Haldane effect: there is more Hb to bind CO<sub>2</sub> and buffer H<sup>+</sup>.</p>
+</div>
+<div class="panel">
+<div class="eq">C<sub>b</sub>CO<sub>2</sub> = C<sub>p</sub>CO<sub>2</sub> × f(Hb, S<sub>O2</sub>, pH)</div>
+<p class="src">Whole-blood CO<sub>2</sub> content from plasma content (Henderson–Hasselbalch, s 0.0307, pK′ 6.1) after Douglas, Jones &amp; Reed, J Appl Physiol 1988. pH from HCO<sub>3</sub><sup>−</sup>: +0.15 mM per mmHg P<sub>CO2</sub> (acute rule, Cunningham 6e, Ch. 52) plus ≈0.3 mmol H<sup>+</sup> buffered per mmol O<sub>2</sub> released. Human-derived coefficients; teaching approximation. Breakdown by carrier: West, Respiratory Physiology; Cunningham 6e, Ch. 48.</p>
+</div>
+</div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const st={pa:40,sa:97,pv:46,sv:75,hb:15};
+const BASE={...st};
+const PRE=[["Rest",{}],["Exercise",{pv:60,sv:35}],["Anemia",{hb:7}],["Breathing 100% O₂ (venous stays saturated)",{sv:98,pv:46}],["Hypoventilation",{pa:60,pv:66}]];
+$("chips").innerHTML=PRE.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${p[0]}</button>`).join("");
+// HCO3: acute buffering 0.15 mM/mmHg plus oxylabile H+ uptake ≈0.3 mmol per mmol O2 released (Haldane), relative to SO2 97%
+const hco3=(p,s)=>24+0.15*(p-40)+0.3*(st.hb*10/16.1)*(0.97-s);
+const pH=(p,s)=>6.1+Math.log10(hco3(p,s)/(0.0307*p));
+const Cb=(p,s)=>{const ph=pH(p,s);const cp=2.226*0.0307*p*(1+Math.pow(10,ph-6.1));return cp*(1-0.0289*st.hb/((3.352-0.456*s)*(8.142-ph)))};
+const svg=$("svg");
+const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+const ml=54,mr=20,mt=24,mb=44,PX0=20,PX1=80,C0=30,C1=65;
+const X=p=>ml+(W-ml-mr)*(p-PX0)/(PX1-PX0),Y=c=>mt+(H-mt-mb)*(1-(c-C0)/(C1-C0));
+let g="";
+for(let c=C0;c<=C1;c+=5)g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(c)}" y2="${Y(c)}" style="stroke:var(--line)"/><text x="${ml-6}" y="${Y(c)+5}" text-anchor="end" style="font-size:13px">${c}</text>`;
+for(let p=PX0;p<=PX1;p+=10)g+=`<text x="${X(p)}" y="${H-mb+20}" text-anchor="middle" style="font-size:13px">${p}</text>`;
+g+=`<text x="${(ml+W)/2}" y="${H-6}" text-anchor="middle" style="font-size:13px;fill:var(--mute)">P<tspan baseline-shift="sub" font-size="10">CO2</tspan> (mmHg)</text><text x="${ml}" y="${mt-8}" style="font-size:13px;fill:var(--mute)">CO₂ content, mL/dL whole blood</text>`;
+const curve=(s,col,w,dash,lab)=>{let d="";for(let p=PX0;p<=PX1;p+=1)d+=(p>PX0?"L":"M")+X(p).toFixed(1)+","+Y(Cb(p,s)).toFixed(1);
+const lx=lab?(s<0.01?38:PX1-2):0;return `<path d="${d}" fill="none" style="stroke:${col}" stroke-width="${w}" ${dash?'stroke-dasharray="6 5"':""}/>`+(lab?`<text x="${X(lx)}" y="${Y(Cb(lx,s))+(s<0.01?-10:s>0.9?18:-10)}" text-anchor="end" style="fill:${col};font-size:13px">${lab}</text>`:"")};
+g+=curve(0,"var(--grey)",2,true,"SO₂ 0%");g+=curve(1,"var(--grey)",2,true,"");
+g+=curve(st.sa/100,"var(--red)",3,false,`arterial SO₂ ${st.sa}%`);g+=curve(st.sv/100,"var(--sky)",3,false,`venous SO₂ ${st.sv}%`);
+const a=[st.pa,Cb(st.pa,st.sa/100)],v=[st.pv,Cb(st.pv,st.sv/100)],m=[st.pv,Cb(st.pv,st.sa/100)];
+g+=`<line x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(m[0])}" y2="${Y(m[1])}" style="stroke:var(--acc)" stroke-width="4"/><line x1="${X(m[0])}" y1="${Y(m[1])}" x2="${X(v[0])}" y2="${Y(v[1])}" style="stroke:var(--amber)" stroke-width="5"/>`;
+g+=`<circle cx="${X(a[0])}" cy="${Y(a[1])}" r="9" style="fill:var(--red)" stroke="#fff" stroke-width="3"/><text x="${X(a[0])-12}" y="${Y(a[1])+5}" text-anchor="end" style="fill:var(--red)">a</text>`;
+g+=`<circle cx="${X(v[0])}" cy="${Y(v[1])}" r="9" style="fill:var(--sky)" stroke="#fff" stroke-width="3"/><text x="${X(v[0])-12}" y="${Y(v[1])-8}" text-anchor="end" style="fill:var(--sky)">v̄</text>`;
+svg.innerHTML=g};
+new ResizeObserver(draw).observe(svg);
+const render=()=>{
+$("pao").textContent=st.pa;$("pvo").textContent=st.pv;$("sao").textContent=st.sa+"%";$("svo").textContent=st.sv+"%";$("hbo").textContent=st.hb+" g/dL";
+const ca=Cb(st.pa,st.sa/100),cv=Cb(st.pv,st.sv/100),cm=Cb(st.pv,st.sa/100);
+$("ca").textContent=ca.toFixed(1);$("cv").textContent=cv.toFixed(1);
+const d=cv-ca,d1=cm-ca,d2=cv-cm;$("dd").textContent=d.toFixed(1)+" mL/dL";
+const tot=Math.abs(d1)+Math.abs(d2)||1;$("b1").style.width=(Math.abs(d1)/tot*100)+"%";$("b2").style.width=(Math.abs(d2)/tot*100)+"%";
+$("l1").textContent=`rise in PCO₂: ${d1.toFixed(1)}`;$("l2").textContent=`Haldane (O₂ given up): ${d2.toFixed(1)} · ${Math.round(Math.abs(d2)/tot*100)}%`;
+document.querySelectorAll("#chips button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.i===st.pre)));
+draw()};
+const ids=["pa","sa","pv","sv","hb"];
+const sync=()=>{ids.forEach(k=>$(k).value=st[k]);render()};
+ids.forEach(k=>$(k).addEventListener("input",e=>{st[k]=+e.target.value;st.pre=-1;render()}));
+$("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;Object.assign(st,BASE,PRE[+b.dataset.i][1]);st.pre=+b.dataset.i;sync()});
+st.pre=0;sync();
+}
+</script>
+
+</body>
+</html>
