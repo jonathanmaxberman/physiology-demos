@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diffusion vs perfusion limitation</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* chart | readouts | controls */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1320);--ink:light-dark(#101820,#e9eef5);--mute:light-dark(#4f5b69,#a9b8ca);--line:light-dark(#d5dde7,#2a3850);--panel:light-dark(#f2f6fb,#131d2d);--acc:light-dark(#2a2ae0,#9a9aff);--accink:light-dark(#fff,#0c1320);--red:#d7263d;--sky:#1e9be0;--rose:#e05a74;--grey:light-dark(#7d8a99,#5d6b7c);--amber:#e0a030;--teal:#1f9e89}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+sub{font-size:.65em}
+.s{font:700 1em "Barlow Condensed",sans-serif;white-space:nowrap}
+.vd{position:relative;display:inline-block}.vd::before{content:"";position:absolute;left:50%;top:-.02em;width:.16em;height:.16em;border-radius:50%;background:currentColor;transform:translateX(-50%)}
+@media (min-width:1500px) and (min-height:850px){html{zoom:1.2}}
+@media (min-width:1800px) and (min-height:1000px){html{zoom:1.35}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:grid;gap:12px;padding:12px max(2vw,14px)}
+.top{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}
+.top h1{font-size:clamp(28px,3vw,40px)}
+.top p{margin:0;color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.col{display:flex;flex-direction:column;gap:10px}
+.fig{position:relative;min-height:300px;border-radius:12px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:600 15px Barlow,sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:4px;fill:var(--ink)}
+svg .sym{font:700 18px "Barlow Condensed",sans-serif}
+label{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+label output{white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:34px;accent-color:var(--acc);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button{font:500 15px Barlow,sans-serif;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 10px;cursor:pointer}
+button[aria-pressed=true],button.primary{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.num{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
+.num .sym{display:block;font:700 clamp(22px,2.1vw,28px)/1.15 "Barlow Condensed",sans-serif}
+.num b{display:block;font:700 clamp(26px,2.5vw,36px)/1 "Barlow Condensed",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.num .dec{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.num.wide{grid-column:1/-1}
+.key{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:baseline;font-size:15px}
+.key b{font:700 23px/1.1 "Barlow Condensed",sans-serif;color:var(--acc);white-space:nowrap}
+.keyh{font-size:21px;margin-bottom:4px}
+.eq{font:600 20px "Barlow Condensed",sans-serif;white-space:nowrap;overflow-x:auto}
+.src{font-size:12.5px;color:var(--mute);margin:4px 0 0}
+.msg{font-weight:600;margin:0}
+@media (min-width:1000px) and (min-height:600px){
+html,body{height:100%}
+body{overflow:hidden}
+.app{height:100%;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.9fr);grid-template-rows:auto minmax(0,1fr)}
+.top{grid-column:1/-1}
+.col{min-height:0}
+.fig{flex:1;min-height:0}
+}
+</style>
+</head>
+<body>
+<style>
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;font-weight:600}.lg i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.chk{display:flex;gap:8px;align-items:center;font-weight:600;justify-content:flex-start}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+</style>
+<main class="app">
+<header class="top">
+<h1>Oxygen loads in the first third of the capillary</h1>
+<p>Blood spends about 0.75 s in a pulmonary capillary. O<sub>2</sub> normally equilibrates by 0.25 s, leaving a reserve that exercise and thickened barriers use up.</p>
+</header>
+
+<div class="col">
+<div class="fig" aria-label="Partial pressure along the pulmonary capillary"><svg id="svg"></svg></div>
+<div class="panel"><div class="chips" id="chips"></div></div>
+</div>
+
+<div class="col">
+<div class="nums">
+<div class="num wide"><span class="sym">End-capillary P<sub>O2</sub></span><b id="pend"></b><span class="dec" id="pendd"></span></div>
+<div class="num"><span class="sym">Equilibrated at</span><b id="teq"></b><span class="dec">within 1 mmHg of P<sub>A</sub>O<sub>2</sub></span></div>
+<div class="num"><span class="sym">Transit time</span><b id="ttv"></b><span class="dec">rest ≈ 0.75 s</span></div>
+<div class="num wide"><span class="sym">Uptake per minute vs rest</span><span class="dec" style="margin:4px 0 0" id="upt"></span></div>
+</div>
+<div class="panel">
+<h2 class="keyh">Which gas is limited by what</h2>
+<div class="key">
+<b style="color:var(--teal)">N<sub>2</sub>O</b><span>perfusion limited: equilibrates almost at once, so only more blood flow raises uptake</span>
+<b style="color:var(--amber)">CO</b><span>diffusion limited: Hb soaks it up, P<sub>CO</sub> barely rises, so only the barrier matters</span>
+<b>O<sub>2</sub></b><span>normally perfusion limited; becomes diffusion limited with exercise, altitude or a thick barrier</span>
+</div>
+</div>
+</div>
+
+<div class="col">
+<div class="panel">
+<label for="tt"><span>Capillary transit time</span><output id="tto"></output></label>
+<input id="tt" type="range" min="0.2" max="1.0" step="0.05" value="0.75">
+<p class="hint">Exercise raises cardiac output and shortens transit time.</p>
+<label for="ar" style="margin-top:6px"><span>Perfused capillary area</span><output id="aro"></output></label>
+<input id="ar" type="range" min="40" max="250" step="10" value="100">
+<p class="hint">Exercise recruits and distends capillaries; emphysema and emboli lose area.</p>
+<label for="th" style="margin-top:6px"><span>Barrier thickness</span><output id="tho"></output></label>
+<input id="th" type="range" min="1" max="5" step="0.25" value="1">
+<p class="hint">Edema, fibrosis and inflammation thicken it.</p>
+<div class="two" style="margin-top:6px">
+<div><label for="pa"><span>P<sub>A</sub>O<sub>2</sub></span><output id="pao"></output></label><input id="pa" type="range" min="40" max="120" step="1" value="100"></div>
+<div><label for="pv"><span>P<sub><span class="vd">v</span></sub>O<sub>2</sub></span><output id="pvo"></output></label><input id="pv" type="range" min="15" max="45" step="1" value="40"></div>
+</div>
+<label class="chk" style="margin-top:6px"><input type="checkbox" id="other" checked><span>Show N<sub>2</sub>O and CO for comparison</span></label>
+</div>
+<div class="panel">
+<div class="eq"><span class="vd">V</span><sub>gas</sub> ∝ (A / T) × D × (P<sub>A</sub> − P<sub>c</sub>)</div>
+<p class="src">Resting transit 0.75 s, O<sub>2</sub> equilibrium within 0.25 s (Cunningham 6e, Ch. 47; West, Respiratory Physiology). O<sub>2</sub> model: blood content (Hb 15 g/dL, Hill curve, P<sub>50</sub> 26.6) rises in proportion to (A/T)(P<sub>A</sub> − P<sub>c</sub>), calibrated so rest equilibrates at 0.25 s. N<sub>2</sub>O and CO curves are scaled to the same start and end and show shape only.</p>
+</div>
+</div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const st={tt:0.75,ar:100,th:1,pa:100,pv:40,other:true};
+const BASE={tt:0.75,ar:100,th:1,pa:100,pv:40};
+const PRE=[["Rest",{}],["Exercise",{tt:0.25,ar:200,pv:30}],["Thick barrier",{th:3}],["Thick barrier + exercise",{th:3,ar:200,tt:0.25,pv:30}],["Altitude",{pa:50,pv:28}],["Altitude + exercise",{pa:50,pv:22,ar:200,tt:0.25}]];
+$("chips").innerHTML=PRE.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${p[0]}</button>`).join("");
+const HB=15,P50=26.6,N=2.7;
+const C=p=>{const x=Math.pow(Math.max(p,0)/P50,N);return 1.34*HB*x/(1+x)+0.003*p};
+const invC=c=>{let lo=0,hi=800;for(let i=0;i<60;i++){const m=(lo+hi)/2;C(m)<c?lo=m:hi=m}return (lo+hi)/2};
+const run=(K,pa,pv,T,dt=0.002)=>{let c=C(pv),p=pv;const out=[[0,p]];let teq=pa-pv<=1?0:null;
+for(let t=dt;t<=T+1e-9;t+=dt){// backward Euler: C(pn) - c = K*(pa-pn)*dt, solved by bisection (stable for any K)
+let lo=Math.min(p,pa),hi=Math.max(p,pa);for(let i=0;i<40;i++){const m=(lo+hi)/2;const f=C(m)-c-K*(pa-m)*dt;(f<0)===(pa>p)?lo=m:hi=m}
+p=(lo+hi)/2;c=C(p);if(teq===null&&Math.abs(pa-p)<=1)teq=t;out.push([t,p])}return {out,teq,pend:p}};
+// calibrate K so rest (PA 100, Pv 40) is within 1 mmHg at 0.25 s
+let K0;{let lo=0.001,hi=100;for(let i=0;i<50;i++){const m=(lo+hi)/2;const r=run(m,100,40,0.25);(100-r.pend>1)?lo=m:hi=m}K0=(lo+hi)/2}
+const TN=0.02,TCO=8;// time constants (s) at normal barrier: N2O fast, CO very slow
+const frac=(tau,t)=>1-Math.exp(-t/tau);
+const svg=$("svg");
+const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+const ml=54,mr=18,mt=24,mb=44,TX=1.0;
+const X=t=>ml+(W-ml-mr)*t/TX,Y=p=>mt+(H-mt-mb)*(1-p/120);
+const r=run(K0*st.ar/100/st.th,st.pa,st.pv,st.tt);
+let g="";
+for(let p=0;p<=120;p+=20)g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(p)}" y2="${Y(p)}" style="stroke:var(--line)"/><text x="${ml-6}" y="${Y(p)+5}" text-anchor="end" style="font-size:13px">${p}</text>`;
+for(let t=0;t<=TX+1e-9;t+=0.25)g+=`<text x="${X(t)}" y="${H-mb+20}" text-anchor="middle" style="font-size:13px">${t.toFixed(2)}</text>`;
+g+=`<text x="${(ml+W)/2}" y="${H-6}" text-anchor="middle" style="font-size:13px;fill:var(--mute)">time in capillary (s)</text><text x="${ml}" y="${mt-8}" style="font-size:13px;fill:var(--mute)">partial pressure in capillary blood (mmHg)</text>`;
+// end of capillary zone
+g+=`<rect x="${X(st.tt)}" y="${mt}" width="${Math.max(0,X(TX)-X(st.tt))}" height="${Y(0)-mt}" style="fill:var(--grey)" opacity=".12"/><line x1="${X(st.tt)}" x2="${X(st.tt)}" y1="${mt}" y2="${Y(0)}" style="stroke:var(--ink)" stroke-width="2"/><text x="${X(st.tt)-6}" y="${Y(0)-10}" text-anchor="end" style="font-size:13px">blood leaves</text>`;
+// alveolar line
+g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(st.pa)}" y2="${Y(st.pa)}" style="stroke:var(--red)" stroke-width="2" stroke-dasharray="7 5"/><text x="${W-mr-4}" y="${Y(st.pa)-8}" text-anchor="end" style="fill:var(--red)">alveolar P<tspan baseline-shift="sub" font-size="11">A</tspan>O<tspan baseline-shift="sub" font-size="11">2</tspan> ${st.pa}</text>`;
+const pl=(fn,T)=>{let d="";for(let t=0;t<=T+1e-9;t+=0.005)d+=(t?"L":"M")+X(t).toFixed(1)+","+Y(fn(t)).toFixed(1);return d};
+if(st.other){const sc=f=>st.pv+(st.pa-st.pv)*f;
+g+=`<path d="${pl(t=>sc(frac(TN*st.th*100/st.ar,t)),st.tt)}" fill="none" style="stroke:var(--teal)" stroke-width="3"/><text x="${X(0.06)}" y="${Y(sc(1))+20}" style="fill:var(--teal);font-size:14px">N₂O</text>`;
+g+=`<path d="${pl(t=>sc(frac(TCO*st.th*100/st.ar,t)),st.tt)}" fill="none" style="stroke:var(--amber)" stroke-width="3"/><text x="${X(Math.min(st.tt,0.9))-4}" y="${Y(sc(frac(TCO*st.th*100/st.ar,Math.min(st.tt,0.9))))-10}" text-anchor="end" style="fill:var(--amber);font-size:14px">CO</text>`;}
+// O2 path, also faint rest reference
+if(!(st.th===1&&st.ar===100&&st.pa===100&&st.pv===40)){const rr=run(K0,100,40,0.75);let d="";rr.out.forEach(([t,p],i)=>{if(i%2===0)d+=(i?"L":"M")+X(t).toFixed(1)+","+Y(p).toFixed(1)});g+=`<path d="${d}" fill="none" style="stroke:var(--grey)" stroke-width="2" stroke-dasharray="5 5"/>`;}
+let d="";r.out.forEach(([t,p],i)=>{if(true)d+=(i?"L":"M")+X(t).toFixed(1)+","+Y(p).toFixed(1)});
+g+=`<path d="${d}" fill="none" style="stroke:var(--acc)" stroke-width="4.5"/><text x="${X(0.02)}" y="${Y(st.pv)+22}" style="fill:var(--acc)">O₂</text>`;
+const gap=st.pa-r.pend;
+g+=`<circle cx="${X(st.tt)}" cy="${Y(r.pend)}" r="9" style="fill:var(--acc)" stroke="#fff" stroke-width="3"/>`;
+if(gap>1)g+=`<line x1="${X(st.tt)+16}" x2="${X(st.tt)+16}" y1="${Y(st.pa)}" y2="${Y(r.pend)}" style="stroke:var(--red)" stroke-width="3"/><text x="${X(st.tt)+24}" y="${(Y(st.pa)+Y(r.pend))/2+5}" style="fill:var(--red)">${Math.round(gap)} mmHg short</text>`;
+svg.innerHTML=g;return r};
+new ResizeObserver(()=>draw()).observe(svg);
+const render=()=>{
+$("tto").textContent=st.tt.toFixed(2)+" s";$("tho").textContent=st.th===1?"normal":st.th+"× normal";$("aro").textContent=st.ar+"%";$("pao").textContent=st.pa;$("pvo").textContent=st.pv;
+const r=draw()||run(K0*st.ar/100/st.th,st.pa,st.pv,st.tt);
+$("pend").textContent=Math.round(r.pend)+" mmHg";
+const gap=st.pa-r.pend;$("pendd").textContent=gap<=1?"equilibrated with alveolar gas: perfusion limited":`${Math.round(gap)} mmHg below alveolar: diffusion limited`;
+$("teq").textContent=r.teq===null?"never":r.teq.toFixed(2)+" s";$("ttv").textContent=st.tt.toFixed(2)+" s";
+const q=0.75/st.tt;const sc=st.th*100/st.ar;const fN=frac(TN*sc,st.tt)/frac(TN,0.75),fC=frac(TCO*sc,st.tt)/frac(TCO,0.75);
+const o2=(C(r.pend)-C(st.pv))*q/((C(run(K0,100,40,0.75).pend)-C(40)));
+$("upt").innerHTML=`Blood flow ×${q.toFixed(1)} → <b style="display:inline;font-size:20px;color:var(--teal)">N₂O ×${(q*fN).toFixed(1)}</b> &nbsp; <b style="display:inline;font-size:20px;color:var(--amber)">CO ×${(q*fC).toFixed(1)}</b> &nbsp; <b style="display:inline;font-size:20px">O₂ ×${o2.toFixed(1)}</b>`;
+document.querySelectorAll("#chips button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.i===st.pre)));};
+const ids=["tt","ar","th","pa","pv"];
+const sync=()=>{ids.forEach(k=>$(k).value=st[k]);render()};
+ids.forEach(k=>$(k).addEventListener("input",e=>{st[k]=+e.target.value;st.pre=-1;render()}));
+$("other").addEventListener("change",e=>{st.other=e.target.checked;render()});
+$("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;Object.assign(st,BASE,PRE[+b.dataset.i][1]);st.pre=+b.dataset.i;sync()});
+st.pre=0;sync();
+}
+</script>
+
+</body>
+</html>
