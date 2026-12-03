@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dead Space and Alveolar Ventilation</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday teaching tool, projected in a lecture hall; companion to the altitude demo
+   IDEA a breath drawn to scale: the first part of every breath only refills the pipes
+   PICTURE airway pipe (equipment, anatomic) opening into alveoli, fresh-air front drawn at VT; a minute bar split into V̇D and V̇A
+   COLOUR white page, steel airway grey, fresh-air blue, perfused-alveolus rose, sign brown accent shared with altitude demo
+   TYPE Barlow Condensed + Barlow
+   LAYOUT laptop: picture left, readouts right; phone: title, picture, readouts, controls */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1320);--ink:light-dark(#101820,#e9eef5);--mute:light-dark(#566270,#9fb0c3);--line:light-dark(#d9e1ea,#253246);--panel:light-dark(#f3f7fb,#131d2d);--sign:#5b3a1e;--air:#2f80ed;--pipe:light-dark(#8a97a6,#5d6b7c);--equip:light-dark(#c9a46a,#8f6f3c);--alv:#e05a74;--dead:light-dark(#b8c2cc,#46525f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+.s{font:700 1em "Barlow Condensed",sans-serif;white-space:nowrap}.s sub{font-size:.62em;vertical-align:-.28em}
+.vd{position:relative;display:inline-block}.vd::before{content:"";position:absolute;left:50%;top:-.02em;width:.16em;height:.16em;border-radius:50%;background:currentColor;transform:translateX(-50%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding:18px max(4vw,16px) 6px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+.top h1{font-size:clamp(30px,4vw,46px)}
+.top p{margin:0;color:var(--mute);max-width:62ch}
+.main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;padding:10px max(4vw,16px) 18px}
+@media(max-width:820px){.main{grid-template-columns:minmax(0,1fr)}}
+.pic{display:grid;gap:12px;align-content:start}
+.fig{position:relative;min-height:300px;border-radius:14px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:600 14px Barlow,sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:4px;fill:var(--ink)}
+.warn{display:none;background:#fde8ec;color:#7a1023;border-radius:8px;padding:8px 12px;font-weight:600}
+.warn.on{display:block}
+:root[data-theme=dark] .warn{background:#3a1520;color:#ffc9d3}
+.lab{display:flex;justify-content:space-between;gap:8px;font-size:15px;font-weight:600;margin:4px 0 3px}
+.lab span:last-child{color:var(--mute);font-weight:500;white-space:nowrap}
+.stk{display:flex;height:40px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:var(--panel)}
+.stk i{display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font:700 15px "Barlow Condensed",sans-serif;white-space:nowrap;overflow:hidden;transition:width .25s}
+.read{display:grid;gap:12px;align-content:start}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.num{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.num .sym{display:block;font:700 clamp(24px,2.6vw,32px)/1.15 "Barlow Condensed",sans-serif}
+.num b{display:block;font:700 clamp(28px,3.2vw,40px)/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.num .dec{display:block;font-size:13px;color:var(--mute);margin-top:3px}
+.num.a .sym,.num.a b{color:var(--air)}
+.num.big{grid-column:1/-1;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.num.big b{font-size:clamp(40px,5vw,58px)}
+.num.hi b{color:#c1121f}.num.lo b{color:#7b2cbf}
+</style>
+<header class="top">
+<h1>The first part of every breath is wasted</h1>
+<p>Each breath must refill the airways before fresh air reaches gas-exchanging alveoli. Change rate, depth and dead space and watch alveolar ventilation and P<sub>a</sub>CO<sub>2</sub>.</p>
+</header>
+<section class="main">
+<div class="pic">
+<div class="fig" aria-label="Airway diagram drawn to volume scale"><svg id="svg"></svg></div>
+<p class="warn" id="warn">Tidal volume is smaller than the dead space: no fresh air reaches the alveoli.</p>
+<div>
+<div class="lab"><span>One breath, <span class="s">V<sub>T</sub></span> = <span class="s">V<sub>D</sub></span> + <span class="s">V<sub>A</sub></span></span><span id="vtl"></span></div>
+<div class="stk" id="breath"></div>
+<div class="lab"><span>One minute, <span class="s"><span class="vd">V</span><sub>E</sub></span> = <span class="s"><span class="vd">V</span><sub>D</sub></span> + <span class="s"><span class="vd">V</span><sub>A</sub></span></span><span id="vel"></span></div>
+<div class="stk" id="minute"></div>
+</div>
+</div>
+<div class="read">
+<div class="nums">
+<div class="num"><span class="sym"><span class="vd">V</span><sub>E</sub></span><b id="ve"></b><span class="dec">L/min · minute ventilation = V<sub>T</sub> × f</span></div>
+<div class="num"><span class="sym"><span class="vd">V</span><sub>D</sub></span><b id="vdm"></b><span class="dec">L/min · dead space ventilation</span></div>
+<div class="num a"><span class="sym"><span class="vd">V</span><sub>A</sub></span><b id="va"></b><span class="dec">L/min · alveolar ventilation = f(V<sub>T</sub> − V<sub>D</sub>)</span></div>
+<div class="num"><span class="sym">V<sub>D</sub>/V<sub>T</sub></span><b id="ratio"></b><span class="dec">share of each breath wasted</span></div>
+<div class="num big" id="pbox"><div><span class="sym">P<sub>a</sub>CO<sub>2</sub></span><span class="dec">mmHg · predicted, same CO<sub>2</sub> production</span></div><b id="paco2"></b><span class="dec" id="pnote"></span></div>
+</div>
+</div>
+</section>
+
+<style>
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;padding:0 max(4vw,16px) 20px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.box label{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.box label output{font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;height:40px;accent-color:var(--sign);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 max(4vw,16px) 14px}
+button{font:500 16px Barlow,sans-serif;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 12px;cursor:pointer}
+button[aria-pressed=true]{background:var(--sign);color:#fff;border-color:var(--sign)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--air);outline-offset:2px}
+.hint{font-size:14px;color:var(--mute);margin:4px 0 0}
+</style>
+<nav class="chips" id="chips" aria-label="Presets"></nav>
+<section class="ctl">
+<div class="box"><label for="f"><span>Respiratory rate, <span class="s">f</span></span><output id="fo"></output></label><input id="f" type="range" min="2" max="400" step="1"></div>
+<div class="box"><label for="vt"><span>Tidal volume, <span class="s">V<sub>T</sub></span></span><output id="vto"></output></label><input id="vt" type="range" min="5" step="1"></div>
+<div class="box"><label for="an"><span>Anatomic dead space</span><output id="ano"></output></label><input id="an" type="range" min="0" step="1"><p class="hint">Nares to terminal bronchioles. Fixed for an animal; change it only to compare sizes.</p></div>
+<div class="box"><label for="eq"><span>Equipment dead space</span><output id="eqo"></output></label><input id="eq" type="range" min="0" step="1"><p class="hint">Endotracheal tube beyond the incisors, mask, Y-piece.</p></div>
+<div class="box"><label for="al"><span>Alveolar dead space</span><output id="alo"></output></label><input id="al" type="range" min="0" step="1"><p class="hint">Ventilated but unperfused alveoli (e.g., pulmonary thromboembolism, low cardiac output).</p></div>
+</section>
+
+<style>
+.foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;padding:6px max(4vw,16px) 30px}
+.foot h2{font-size:24px;margin-bottom:6px}
+.key{border-collapse:collapse;width:100%}
+.key td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.key .k{font:700 26px/1 "Barlow Condensed",sans-serif;width:2.6em;text-align:center;color:var(--sign);white-space:nowrap}
+.key .k sub{font-size:.6em}
+.eq{font:600 22px "Barlow Condensed",sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:8px;overflow-x:auto;white-space:nowrap}
+.src{font-size:13px;color:var(--mute)}
+</style>
+<section class="foot">
+<div>
+<h2>Reading the symbols</h2>
+<table class="key"><tbody>
+<tr><td class="k">V</td><td>Volume of gas</td></tr>
+<tr><td class="k"><span class="vd">V</span></td><td>Dot above: volume per unit time (L/min)</td></tr>
+<tr><td class="k">V<sub>T</sub></td><td>Tidal volume, one breath</td></tr>
+<tr><td class="k">V<sub>D</sub></td><td>Dead space: anatomic + alveolar (physiologic) + any equipment</td></tr>
+<tr><td class="k"><span class="vd">V</span><sub>E</sub></td><td>Minute ventilation, all gas moved per minute</td></tr>
+<tr><td class="k"><span class="vd">V</span><sub>A</sub></td><td>Alveolar ventilation, fresh gas reaching perfused alveoli per minute</td></tr>
+<tr><td class="k">f</td><td>Respiratory frequency, breaths/min</td></tr>
+</tbody></table>
+</div>
+<div>
+<h2>Equations used</h2>
+<div class="eq"><span class="vd">V</span><sub>E</sub> = V<sub>T</sub> × f</div>
+<div class="eq"><span class="vd">V</span><sub>A</sub> = f × (V<sub>T</sub> − V<sub>D</sub>)</div>
+<div class="eq">P<sub>a</sub>CO<sub>2</sub> = 0.863 × <span class="vd">V</span>CO<sub>2</sub> / <span class="vd">V</span><sub>A</sub></div>
+<p class="src" id="vco2n"></p>
+<p class="src">Dog and horse V<sub>D</sub>/V<sub>T</sub> follow Cunningham's Textbook of Veterinary Physiology, 6th ed., Ch. 45 (about 33% in dogs; 50–75% in cattle and horses). Human values are the slide's teaching numbers. Panting values are illustrative. Each preset is a typical resting animal, not a reference range.</p>
+</div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+// name, f, VT mL, anatomic mL, equipment mL, alveolar mL, baseline key (whose resting VA sets V̇CO2)
+const P=[
+["Human, quiet",12,500,150,0,0,"h"],
+["Human, deep",6,1000,150,0,0,"h"],
+["Human, rapid shallow",25,200,150,0,0,"h"],
+["Dog 20 kg, rest",20,300,100,0,0,"d"],
+["Dog, panting",300,115,100,0,0,"d"],
+["Dog, long ETT",20,300,100,60,0,"d"],
+["Horse, rest",12,5000,2500,0,0,"e"],
+];
+const BASE={h:P[0],d:P[3],e:P[6]};
+const st={i:0,f:12,vt:500,an:150,eq:0,al:0,b:"h"};
+const fmt=(n,d=1)=>n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const ml=v=>v>=1000?`${fmt(v/1000,2)} L`:`${Math.round(v)} mL`;
+const vco2=k=>{const b=BASE[k];return 40*(b[1]*(b[2]-b[3]-b[4]-b[5])/1000)/0.863};
+$("chips").innerHTML=P.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${p[0]}</button>`).join("");
+const setRanges=()=>{const b=BASE[st.b],top=Math.max(b[2]*2.4,st.vt);$("vt").max=Math.round(top);$("an").max=Math.round(b[2]*1.2);$("eq").max=Math.round(b[2]*0.6);$("al").max=Math.round(b[2]*0.8);const stp=b[2]>2000?10:1;["vt","an","eq","al"].forEach(id=>$(id).step=stp)};
+const load=i=>{const p=P[i];Object.assign(st,{i,f:p[1],vt:p[2],an:p[3],eq:p[4],al:p[5],b:p[6]});setRanges();["f","vt","an","eq","al"].forEach(k=>$(k).value=st[k]);render()};
+const svg=$("svg");let phase=0;
+const draw=()=>{
+const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+const vd=st.an+st.eq+st.al,pipeVol=st.eq+st.an,alvVol=Math.max(st.vt-pipeVol,st.al+st.vt*0.15,0.3*Math.max(st.vt,pipeVol));
+const x0=24,x1=W-24,cy=H*0.46,ph=Math.min(46,H*0.16);
+const total=pipeVol+alvVol,s=(x1-x0)/Math.max(total,st.vt);
+const xe=x0+st.eq*s,xa=xe+st.an*s,xend=x0+total*s;
+const sacH=Math.min(H*0.62,190),sy=cy-sacH/2;
+const deadW=st.al*s;
+const front=x0+Math.min(st.vt,total)*s*phase;
+let g=`<defs><clipPath id="cp"><rect x="${x0}" y="${cy-ph/2}" width="${Math.max(0,xa-x0)}" height="${ph}" rx="6"/><rect x="${xa}" y="${sy}" width="${Math.max(8,xend-xa)}" height="${sacH}" rx="${Math.min(40,sacH/3)}"/></clipPath>
+<pattern id="ht" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" style="fill:var(--equip)"/><line x1="0" y1="0" x2="0" y2="8" stroke="#fff" stroke-opacity=".35" stroke-width="3"/></pattern></defs>`;
+if(st.eq>0)g+=`<rect x="${x0}" y="${cy-ph/2}" width="${xe-x0}" height="${ph}" rx="6" fill="url(#ht)"/>`;
+g+=`<rect x="${xe}" y="${cy-ph/2}" width="${Math.max(0,xa-xe)}" height="${ph}" style="fill:var(--pipe)"/>`;
+g+=`<rect x="${xa}" y="${sy}" width="${Math.max(8,xend-xa)}" height="${sacH}" rx="${Math.min(40,sacH/3)}" style="fill:var(--alv)" opacity=".85"/>`;
+if(deadW>1)g+=`<rect x="${xend-deadW}" y="${sy}" width="${deadW}" height="${sacH}" style="fill:var(--dead)" clip-path="url(#cp)"/>`;
+// alveolar bubbles for texture
+for(let k=0;k<26;k++){const r=(k*7919)%97/97,q=(k*104729)%89/89;const bx=xa+10+(xend-xa-20)*r,by=sy+14+(sacH-28)*q;if(bx<xend-6)g+=`<circle cx="${bx}" cy="${by}" r="${Math.min(14,sacH/9)}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>`}
+g+=`<rect x="${x0}" y="${sy-4}" width="${Math.max(0,front-x0)}" height="${sacH+8}" style="fill:var(--air)" opacity=".38" clip-path="url(#cp)"/>`;
+const fx=x0+Math.min(st.vt,total)*s;
+g+=`<line x1="${fx}" x2="${fx}" y1="${sy-18}" y2="${sy+sacH+8}" style="stroke:var(--air)" stroke-width="3" stroke-dasharray="6 4"/>`;
+const lbl=(x,y,t,a="middle")=>`<text x="${x}" y="${y}" text-anchor="${a}">${t}</text>`;
+g+=(fx>W-170?lbl(fx-6,sy-24,"fresh air reaches here","end"):lbl(Math.max(fx,90),sy-24,"fresh air reaches here"));
+const ly=cy+ph/2+22;
+if(st.eq>0&&xe-x0>60)g+=lbl((x0+xe)/2,ly,"equipment");
+if(xa-xe>60)g+=lbl((xe+xa)/2,ly,W<520?"anatomic":"anatomic dead space");
+if(xend-xa>90)g+=lbl(xa+(xend-xa-deadW)/2,sy+sacH+20,"perfused alveoli");
+if(deadW>70)g+=lbl(xend-deadW/2,sy+sacH+20,"alveolar dead space");
+svg.innerHTML=g;
+};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+const render=()=>{
+const vd=st.an+st.eq+st.al,va1=Math.max(0,st.vt-vd);
+const VE=st.vt*st.f/1000,VD=Math.min(vd,st.vt)*st.f/1000,VA=va1*st.f/1000;
+const V=vco2(st.b),pa=VA>0?0.863*V/VA:Infinity;
+$("ve").textContent=fmt(VE);$("vdm").textContent=fmt(VD);$("va").textContent=fmt(VA);
+$("ratio").textContent=fmt(Math.min(1,vd/st.vt),2);
+$("paco2").textContent=pa===Infinity||pa>150?"> 150":Math.round(pa);
+$("pbox").classList.toggle("hi",pa>45);$("pbox").classList.toggle("lo",pa<35);
+$("pnote").textContent=pa>45?"hypoventilation: CO₂ retained":pa<35?"hyperventilation: CO₂ blown off":"normal range";
+$("warn").classList.toggle("on",st.vt<=vd);
+$("fo").textContent=`${st.f}/min`;$("vto").textContent=ml(st.vt);$("ano").textContent=ml(st.an);$("eqo").textContent=ml(st.eq);$("alo").textContent=ml(st.al);
+$("vtl").textContent=`${ml(st.vt)}`;$("vel").textContent=`${fmt(VE)} L/min`;
+const pct=x=>`${Math.max(0,x)*100}%`;
+const seg=(w,c,t)=>w>0?`<i style="width:${pct(w)};background:${c}">${w>.12?t:""}</i>`:"";
+const dv=Math.min(vd,st.vt)/st.vt;
+$("breath").innerHTML=seg(Math.min(st.eq,st.vt)/st.vt,"var(--equip)","equip.")+seg(Math.min(st.an,Math.max(0,st.vt-st.eq))/st.vt,"var(--pipe)","anatomic")+seg(Math.min(st.al,Math.max(0,st.vt-st.eq-st.an))/st.vt,"var(--dead)","alveolar VD")+seg(va1/st.vt,"var(--air)",`fresh ${ml(va1)}`);
+$("minute").innerHTML=seg(dv,"var(--pipe)",`dead space ${fmt(VD)}`)+seg(1-dv,"var(--air)",`alveolar ${fmt(VA)}`);
+$("vco2n").textContent=`V̇CO₂ is held at ${Math.round(V)} mL/min, the value that gives PaCO₂ 40 mmHg for the resting ${st.b==="h"?"human":st.b==="d"?"20 kg dog":"horse"} preset. Changing the breathing pattern does not change CO₂ production.`;
+document.querySelectorAll("#chips button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.i===st.i)));
+draw();
+};
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let t0=performance.now();
+const tick=t=>{const per=60/Math.min(st.f,40);phase=reduce?1:0.5-0.5*Math.cos(2*Math.PI*((t-t0)/1000)/per);draw();requestAnimationFrame(tick)};
+if(reduce){phase=1}else{requestAnimationFrame(tick)}
+["f","vt","an","eq","al"].forEach(k=>$(k).addEventListener("input",e=>{st[k]=+e.target.value;st.i=-1;render()}));
+$("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(b)load(+b.dataset.i)});
+load(0);
+}
+</script>
+</body>
+</html>

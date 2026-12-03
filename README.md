@@ -5,6 +5,7 @@ Single-file interactive demos for teaching veterinary physiology (Rowan Universi
 | Demo | File | Lecture |
 | --- | --- | --- |
 | Same air, less pressure: altitude, P_B, P_IO2, P_AO2 | `altitude.html` | Pulmonary 01, Overview |
+| The first part of every breath is wasted: V_E, V_A, V_D/V_T, PaCO2 | `deadspace.html` | Pulmonary 01, Overview |
 
 ## Hosting
 
@@ -14,3 +15,4 @@ Settings → Pages → Deploy from branch → `main` / root. Demos then live at 
 
 - Barometric pressure: West JB. Prediction of barometric pressures at high altitudes with the use of model atmospheres. J Appl Physiol 1996;81:1850–4.
 - Water vapor pressure: Antoine equation for water.
+- Dead space fractions (dog ~33%, cattle/horses 50–75%): Cunningham's Textbook of Veterinary Physiology, 6th ed., Ch. 45.
