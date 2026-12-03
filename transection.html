@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brainstem transections and breathing</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* figure | controls | key */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1320);--ink:light-dark(#101820,#e9eef5);--mute:light-dark(#4f5b69,#a9b8ca);--line:light-dark(#d5dde7,#2a3850);--panel:light-dark(#f2f6fb,#131d2d);--acc:light-dark(#2a2ae0,#9a9aff);--accink:light-dark(#fff,#0c1320);--red:#d7263d;--sky:#1e9be0;--rose:#e05a74;--grey:light-dark(#7d8a99,#5d6b7c);--amber:#e0a030;--teal:#1f9e89}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+sub{font-size:.65em}
+.s{font:700 1em "Barlow Condensed",sans-serif;white-space:nowrap}
+.vd{position:relative;display:inline-block}.vd::before{content:"";position:absolute;left:50%;top:-.02em;width:.16em;height:.16em;border-radius:50%;background:currentColor;transform:translateX(-50%)}
+@media (min-width:1500px) and (min-height:850px){html{zoom:1.2}}
+@media (min-width:1800px) and (min-height:1000px){html{zoom:1.35}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:grid;gap:12px;padding:12px max(2vw,14px)}
+.top{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}
+.top h1{font-size:clamp(28px,3vw,40px)}
+.top p{margin:0;color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.col{display:flex;flex-direction:column;gap:10px}
+.fig{position:relative;min-height:300px;border-radius:12px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:600 15px Barlow,sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:4px;fill:var(--ink)}
+svg .sym{font:700 18px "Barlow Condensed",sans-serif}
+label{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+label output{white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:34px;accent-color:var(--acc);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button{font:500 15px Barlow,sans-serif;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 10px;cursor:pointer}
+button[aria-pressed=true],button.primary{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.num{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
+.num .sym{display:block;font:700 clamp(22px,2.1vw,28px)/1.15 "Barlow Condensed",sans-serif}
+.num b{display:block;font:700 clamp(26px,2.5vw,36px)/1 "Barlow Condensed",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.num .dec{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.num.wide{grid-column:1/-1}
+.key{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:baseline;font-size:15px}
+.key b{font:700 23px/1.1 "Barlow Condensed",sans-serif;color:var(--acc);white-space:nowrap}
+.keyh{font-size:21px;margin-bottom:4px}
+.eq{font:600 20px "Barlow Condensed",sans-serif;white-space:nowrap;overflow-x:auto}
+.src{font-size:12.5px;color:var(--mute);margin:4px 0 0}
+.msg{font-weight:600;margin:0}
+@media (min-width:1000px) and (min-height:600px){
+html,body{height:100%}
+body{overflow:hidden}
+.app{height:100%;grid-template-columns:minmax(0,1.5fr) minmax(0,.9fr) minmax(0,.8fr);grid-template-rows:auto minmax(0,1fr)}
+.top{grid-column:1/-1}
+.col{min-height:0}
+.fig{flex:1;min-height:0}
+}
+</style>
+</head>
+<body>
+<style>
+.lv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.tog{display:flex;gap:6px}.tog button{flex:1}
+.pat{font:700 clamp(26px,2.6vw,36px)/1.1 "Barlow Condensed",sans-serif;color:var(--acc)}
+</style>
+<main class="app">
+<header class="top">
+<h1>Cut the brainstem, change the rhythm</h1>
+<p>Classic transection experiments: the medulla makes a rhythm, the pons and vagal stretch afferents shape it.</p>
+</header>
+
+<div class="col">
+<div class="fig" aria-label="Brainstem with transection levels and breathing trace"><svg id="svg"></svg></div>
+</div>
+
+<div class="col">
+<div class="panel">
+<h2 class="keyh">Transection level</h2>
+<div class="lv" id="lv"></div>
+<h2 class="keyh" style="margin-top:10px">Vagus nerves</h2>
+<div class="tog" id="vg"><button type="button" data-v="1">Intact</button><button type="button" data-v="0">Cut</button></div>
+</div>
+<div class="panel">
+<span class="pat" id="pat"></span>
+<p id="why" style="margin:6px 0 0"></p>
+</div>
+<div class="panel">
+<h2 class="keyh">Reading the brainstem</h2>
+<div class="key">
+<b>PRG</b><span>pontine respiratory group (pneumotaxic center): ends inspiration</span>
+<b>APC</b><span>apneustic center, lower pons: prolongs inspiration</span>
+<b>DRG/VRG</b><span>medullary groups; pre-Bötzinger complex generates the rhythm</span>
+<b>Vagus</b><span>stretch receptors end inspiration (Hering–Breuer)</span>
+</div>
+</div>
+</div>
+
+<div class="col">
+<div class="panel">
+<h2 class="keyh">The four levels</h2>
+<div class="key">
+<b>None</b><span>normal breathing</span>
+<b>I</b><span>above the pons: removes higher centers only</span>
+<b>II</b><span>mid-pons: removes the PRG, leaves the apneustic center</span>
+<b>III</b><span>pons–medulla junction: medulla alone</span>
+<b>IV</b><span>below the medulla: cuts the spinal outflow</span>
+</div>
+</div>
+<div class="panel">
+<p class="src">Patterns after the classic transection figure in Levitzky, Pulmonary Physiology (as on the lecture slides) and West, Respiratory Physiology. Cunningham 6e, Ch. 49 describes the modern view: rhythm from the pre-Bötzinger complex, shaped by pontine and vagal input. Traces are schematic, not to scale.</p>
+</div>
+</div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const st={lv:0,vag:1};
+const LV=["None","I","II","III","IV"];
+$("lv").innerHTML=LV.map((l,i)=>`<button type="button" data-l="${i}">${l}</button>`).join("");
+// pattern for (level, vagi): name, explanation, generator(t)->volume 0..2
+const saw=(T,ti,a)=>t=>{const x=t%T;return x<ti?a*Math.sin(Math.PI/2*x/ti):a*Math.cos(Math.PI/2*Math.min(1,(x-ti)/(T-ti)*1.6))};
+const apneusis=t=>{const T=11,x=t%T;return x<1.2?1.8*Math.sin(Math.PI/2*x/1.2):x<8.5?1.8:x<9.5?1.8*Math.cos(Math.PI/2*(x-8.5)):0};
+const gasp=t=>{const ts=[0,2.6,4.1,7.9,9.0,12.4];const T=14.5,x=t%T;let v=0;for(const s of ts){const d=x-s;if(d>=0&&d<0.7)v=Math.max(v,1.3*Math.sin(Math.PI*d/0.7))}return v};
+const flat=()=>0;
+const P={
+"0,1":["Normal (eupnea)","Rhythm from the medulla, inspiration ended by the pneumotaxic center and vagal stretch afferents.",saw(4,1.6,1)],
+"0,0":["Slower, deeper","Without vagal stretch feedback, inspiration runs longer before the pons switches it off.",saw(6,2.6,1.5)],
+"1,1":["Normal","Cutting above the pons removes only higher centers; the brainstem alone keeps eupnea.",saw(4,1.6,1)],
+"1,0":["Slower, deeper","Same as cutting the vagi in an intact animal: the pons still ends inspiration, but later.",saw(6,2.6,1.5)],
+"2,1":["Slow, deep","The pneumotaxic center is gone; vagal stretch afferents now do the job of ending inspiration.",saw(7,3.2,1.6)],
+"2,0":["Apneusis","No PRG and no vagal feedback: the apneustic center drives long inspiratory holds.",apneusis],
+"3,1":["Gasping","The medulla alone makes an irregular, gasping rhythm.",gasp],
+"3,0":["Gasping","Vagi make little difference once the pons is removed.",gasp],
+"4,1":["Apnea","The medulla can no longer reach the phrenic and intercostal motor neurons.",flat],
+"4,0":["Apnea","No respiratory motor output.",flat]};
+const svg=$("svg");let t0=performance.now();
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const draw=now=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+const t=(now-t0)/1000;const p=P[st.lv+","+st.vag];
+const bw=Math.min(W*0.27,170),cx=bw/2+16,top=26,bot=H-24;
+// brainstem schematic
+const y1=top+(bot-top)*0.06,yI=top+(bot-top)*0.08,yII=top+(bot-top)*0.30,yIII=top+(bot-top)*0.52,yIV=top+(bot-top)*0.86;
+let g="";
+const pw=bw*0.86,mw=bw*0.46,cw=bw*0.3;
+g+=`<path d="M${cx-pw/2},${top+20} Q${cx-pw/2-10},${(top+yIII)/2} ${cx-pw/2+14},${yIII} L${cx-mw/2},${yIII} L${cx-mw/2+6},${yIV-14} L${cx-cw/2},${yIV} L${cx-cw/2},${bot} L${cx+cw/2},${bot} L${cx+cw/2},${yIV} L${cx+mw/2-6},${yIV-14} L${cx+mw/2},${yIII} L${cx+pw/2-14},${yIII} Q${cx+pw/2+10},${(top+yIII)/2} ${cx+pw/2},${top+20} Z" style="fill:#e8b9a0;stroke:#9b5a3c" stroke-width="2" opacity=".9"/>`;
+g+=`<ellipse cx="${cx-pw*0.22}" cy="${(yI+yII)/2}" rx="${pw*0.16}" ry="${(yII-yI)*0.28}" style="fill:#9a7ad6"/><ellipse cx="${cx+pw*0.22}" cy="${(yI+yII)/2}" rx="${pw*0.16}" ry="${(yII-yI)*0.28}" style="fill:#9a7ad6"/><text x="${cx}" y="${(yI+yII)/2+5}" text-anchor="middle" style="font-size:13px">PRG</text>`;
+g+=`<ellipse cx="${cx}" cy="${(yII+yIII)/2}" rx="${pw*0.2}" ry="${(yIII-yII)*0.24}" style="fill:#c49ae0"/><text x="${cx}" y="${(yII+yIII)/2+5}" text-anchor="middle" style="font-size:13px">APC</text>`;
+for(const s of [-1,1])g+=`<rect x="${cx+s*mw*0.22-7}" y="${yIII+14}" width="14" height="${(yIV-yIII)*0.62}" rx="7" style="fill:#9a7ad6"/>`;
+g+=`<text x="${cx}" y="${(yIII+yIV)/2+5}" text-anchor="middle" style="font-size:13px">DRG/VRG</text>`;
+g+=`<text x="${cx-pw/2-4}" y="${(top+yIII)/2}" text-anchor="end" style="font-size:12px;fill:var(--mute)" transform="rotate(-90 ${cx-pw/2-4} ${(top+yIII)/2})">pons</text>`;
+const lines=[null,yI,yII,yIII,yIV];
+for(let i=1;i<=4;i++){const on=i===st.lv;g+=`<line x1="${cx-pw/2-8}" x2="${cx+pw/2+8}" y1="${lines[i]}" y2="${lines[i]}" style="stroke:${on?"var(--red)":"var(--grey)"}" stroke-width="${on?4:1.5}" stroke-dasharray="${on?"":"5 4"}"/><text x="${cx+pw/2+14}" y="${lines[i]+5}" style="fill:${on?"var(--red)":"var(--mute)"};font:700 16px 'Barlow Condensed'">${LV[i]}</text>`}
+// vagus
+g+=`<path d="M${cx+mw/2},${yIII+30} C${cx+mw/2+30},${yIII+40} ${cx+mw/2+30},${bot-10} ${cx+mw/2+50},${bot}" fill="none" style="stroke:var(--teal)" stroke-width="3" ${st.vag?"":'stroke-dasharray="3 6"'}/><text x="${cx+mw/2+36}" y="${bot-24}" style="fill:var(--teal);font-size:13px">vagus${st.vag?"":" (cut)"}</text>`;
+// trace
+const x0=bw+80,x1=W-16,ty=top+20,th=bot-top-60,base=ty+th;
+const sec=Math.max(12,(x1-x0)/24);const span=(x1-x0)/sec;
+g+=`<text x="${x0}" y="${top+4}" style="font-size:13px;fill:var(--mute)">lung volume</text><line x1="${x0}" x2="${x1}" y1="${base}" y2="${base}" style="stroke:var(--line)"/>`;
+let d="";for(let k=0;k<=240;k++){const tt=t-span+span*k/240;const v=p[2](Math.max(0,tt+100));d+=(k?"L":"M")+(x0+(x1-x0)*k/240).toFixed(1)+","+(base-v*th/2.1).toFixed(1)}
+g+=`<path d="${d}" fill="none" style="stroke:var(--acc)" stroke-width="3.5"/>`;
+g+=`<line x1="${x1-5*sec}" x2="${x1}" y1="${base+22}" y2="${base+22}" style="stroke:var(--ink)" stroke-width="2"/><text x="${x1-2.5*sec}" y="${base+40}" text-anchor="middle" style="font-size:12px">5 s</text>`;
+svg.innerHTML=g};
+const loop=now=>{draw(now);if(!reduce)requestAnimationFrame(loop)};
+new ResizeObserver(()=>draw(performance.now())).observe(svg);
+const render=()=>{const p=P[st.lv+","+st.vag];$("pat").textContent=p[0];$("why").textContent=p[1];
+document.querySelectorAll("#lv button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.l===st.lv)));
+document.querySelectorAll("#vg button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.v===st.vag)));
+draw(performance.now())};
+$("lv").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.lv=+b.dataset.l;render()});
+$("vg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.vag=+b.dataset.v;render()});
+render();if(!reduce)requestAnimationFrame(loop);
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chemoreflex control of breathing</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* chart | readouts | controls */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1320);--ink:light-dark(#101820,#e9eef5);--mute:light-dark(#4f5b69,#a9b8ca);--line:light-dark(#d5dde7,#2a3850);--panel:light-dark(#f2f6fb,#131d2d);--acc:light-dark(#2a2ae0,#9a9aff);--accink:light-dark(#fff,#0c1320);--red:#d7263d;--sky:#1e9be0;--rose:#e05a74;--grey:light-dark(#7d8a99,#5d6b7c);--amber:#e0a030;--teal:#1f9e89}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+sub{font-size:.65em}
+.s{font:700 1em "Barlow Condensed",sans-serif;white-space:nowrap}
+.vd{position:relative;display:inline-block}.vd::before{content:"";position:absolute;left:50%;top:-.02em;width:.16em;height:.16em;border-radius:50%;background:currentColor;transform:translateX(-50%)}
+@media (min-width:1500px) and (min-height:850px){html{zoom:1.2}}
+@media (min-width:1800px) and (min-height:1000px){html{zoom:1.35}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:grid;gap:12px;padding:12px max(2vw,14px)}
+.top{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}
+.top h1{font-size:clamp(28px,3vw,40px)}
+.top p{margin:0;color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.col{display:flex;flex-direction:column;gap:10px}
+.fig{position:relative;min-height:300px;border-radius:12px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:600 15px Barlow,sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:4px;fill:var(--ink)}
+svg .sym{font:700 18px "Barlow Condensed",sans-serif}
+label{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+label output{white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:34px;accent-color:var(--acc);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button{font:500 15px Barlow,sans-serif;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 10px;cursor:pointer}
+button[aria-pressed=true],button.primary{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.num{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
+.num .sym{display:block;font:700 clamp(22px,2.1vw,28px)/1.15 "Barlow Condensed",sans-serif}
+.num b{display:block;font:700 clamp(26px,2.5vw,36px)/1 "Barlow Condensed",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.num .dec{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.num.wide{grid-column:1/-1}
+.key{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:baseline;font-size:15px}
+.key b{font:700 23px/1.1 "Barlow Condensed",sans-serif;color:var(--acc);white-space:nowrap}
+.keyh{font-size:21px;margin-bottom:4px}
+.eq{font:600 20px "Barlow Condensed",sans-serif;white-space:nowrap;overflow-x:auto}
+.src{font-size:12.5px;color:var(--mute);margin:4px 0 0}
+.msg{font-weight:600;margin:0}
+@media (min-width:1000px) and (min-height:600px){
+html,body{height:100%}
+body{overflow:hidden}
+.app{height:100%;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,.95fr);grid-template-rows:auto minmax(0,1fr)}
+.top{grid-column:1/-1}
+.col{min-height:0}
+.fig{flex:1;min-height:0}
+}
+</style>
+</head>
+<body>
+<style>
+select{font:500 15px Barlow,sans-serif;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 8px;width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.lg{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--mute)}.lg>span::before{content:"";display:inline-block;width:16px;height:4px;border-radius:2px;margin-right:5px;vertical-align:3px;background:var(--c)}
+</style>
+<main class="app">
+<header class="top">
+<h1>Breathing settles where the controller meets the lungs</h1>
+<p>Chemoreceptors set how much to breathe for a given P<sub>a</sub>CO<sub>2</sub> and P<sub>a</sub>O<sub>2</sub>; ventilation sets P<sub>a</sub>CO<sub>2</sub>. The operating point is where the two curves cross.</p>
+</header>
+
+<div class="col">
+<div class="fig" aria-label="Controller response and metabolic hyperbola"><svg id="svg"></svg></div>
+<div class="panel"><div class="chips" id="chips"></div></div>
+</div>
+
+<div class="col">
+<div class="nums">
+<div class="num"><span class="sym"><span class="vd">V</span><sub>A</sub></span><b id="va"></b><span class="dec">× normal</span></div>
+<div class="num"><span class="sym">P<sub>a</sub>CO<sub>2</sub></span><b id="pc"></b><span class="dec">mmHg</span></div>
+<div class="num"><span class="sym">P<sub>a</sub>O<sub>2</sub></span><b id="po"></b><span class="dec">mmHg</span></div>
+<div class="num"><span class="sym">pH</span><b id="ph"></b><span class="dec">acute, HCO<sub>3</sub><sup>−</sup> unchanged</span></div>
+<div class="num wide"><span class="sym">What's driving breathing</span><span class="dec" id="drv" style="font-size:15px;color:var(--ink)"></span></div>
+</div>
+<div class="panel">
+<div class="lg"><span style="--c:var(--acc)">controller: <span class="vd">V</span><sub>A</sub> the chemoreceptors ask for</span><span style="--c:var(--amber)">lungs: P<sub>a</sub>CO<sub>2</sub> = 0.863·<span class="vd">V</span>CO<sub>2</sub>/<span class="vd">V</span><sub>A</sub></span><span style="--c:var(--grey)">normal</span></div>
+</div>
+</div>
+
+<div class="col">
+<div class="panel">
+<label for="cg"><span>Central CO<sub>2</sub> sensitivity</span><output id="cgo"></output></label>
+<input id="cg" type="range" min="10" max="200" step="5" value="100">
+<p class="hint">Opioids, anesthetics and chronic CO<sub>2</sub> retention blunt it.</p>
+<label for="hg"><span>Peripheral (carotid) O<sub>2</sub> sensitivity</span><output id="hgo"></output></label>
+<input id="hg" type="range" min="0" max="200" step="10" value="100">
+<p class="hint">0 = carotid bodies removed or denervated.</p>
+<div class="two" style="margin-top:6px">
+<div><label for="fi"><span>F<sub>I</sub>O<sub>2</sub></span><output id="fio"></output></label><input id="fi" type="range" min="12" max="100" step="1" value="21"></div>
+<div><label for="alt"><span>Altitude</span><output id="alto"></output></label><input id="alt" type="range" min="0" max="5500" step="100" value="0"></div>
+</div>
+<label for="vc"><span><span class="vd">V</span>CO<sub>2</sub> (metabolism)</span><output id="vco"></output></label>
+<input id="vc" type="range" min="50" max="200" step="5" value="100">
+</div>
+<div class="panel">
+<p class="src">Teaching model. Controller: <span class="vd">V</span><sub>A</sub> rises linearly above an apneic threshold of 32 mmHg P<sub>a</sub>CO<sub>2</sub>, multiplied by a hyperbolic hypoxic factor that grows steeply below P<sub>a</sub>O<sub>2</sub> ≈ 60. P<sub>a</sub>O<sub>2</sub> = P<sub>A</sub>O<sub>2</sub> − 5 from the alveolar gas equation (R 0.8). Shapes after West, Respiratory Physiology and Cunningham 6e, Ch. 49; gains are illustrative, not species-specific.</p>
+</div>
+</div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const st={cg:100,hg:100,fi:21,alt:0,vc:100};
+const BASE={...st};
+const PRE=[["Normal",{}],["Opioid or anesthesia",{cg:35}],["Altitude 4,500 m",{alt:4500}],["Altitude, carotid bodies removed",{alt:4500,hg:0}],["Fever / high metabolism",{vc:140}],["CO₂ retainer on room air",{cg:20,hg:150,fi:21}],["CO₂ retainer given 100% O₂",{cg:20,hg:150,fi:100}]];
+$("chips").innerHTML=PRE.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${p[0]}</button>`).join("");
+const B=32,K=20;
+const PB=h=>Math.exp(6.63268-0.1112*h/1000-0.00149*(h/1000)**2);
+const pao=pc=>Math.max(5,st.fi/100*(PB(st.alt)-47)-pc/0.8-5);
+const hyp=(po,g)=>{const gg=g/100;return (1+gg*K/Math.max(po-30,2))/(1+gg*K/70)};
+const ctrl=(pc,s=st)=>{const po=Math.max(5,s.fi/100*(PB(s.alt)-47)-pc/0.8-5);return Math.max(0,s.cg/100*(pc-B)/(40-B))*hyp(po,s.hg)};
+const lung=(va,s=st)=>40*(s.vc/100)/Math.max(va,1e-3);
+// operating point: solve ctrl(pc) = 40·vc/pc  (f increasing in pc)
+const solve=(s=st)=>{let lo=B+0.01,hi=200;for(let i=0;i<80;i++){const m=(lo+hi)/2;ctrl(m,s)-40*(s.vc/100)/m>0?hi=m:lo=m}const pc=(lo+hi)/2;return {pc,va:40*(s.vc/100)/pc}};
+const svg=$("svg");
+const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+const ml=50,mr=18,mt=24,mb=44,X0=20,X1=90,YM=4;
+const X=p=>ml+(W-ml-mr)*(p-X0)/(X1-X0),Y=v=>mt+(H-mt-mb)*(1-Math.min(v,YM+0.2)/YM);
+let g=`<defs><clipPath id="cp"><rect x="${ml}" y="${mt}" width="${W-ml-mr}" height="${H-mt-mb}"/></clipPath></defs>`;
+for(let v=0;v<=YM;v+=1)g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)"/><text x="${ml-6}" y="${Y(v)+5}" text-anchor="end" style="font-size:13px">${v}×</text>`;
+for(let p=20;p<=X1;p+=10)g+=`<text x="${X(p)}" y="${H-mb+20}" text-anchor="middle" style="font-size:13px">${p}</text>`;
+g+=`<text x="${(ml+W)/2}" y="${H-6}" text-anchor="middle" style="font-size:13px;fill:var(--mute)">P<tspan baseline-shift="sub" font-size="10">a</tspan>CO<tspan baseline-shift="sub" font-size="10">2</tspan> (mmHg)</text><text x="${ml}" y="${mt-8}" style="font-size:13px;fill:var(--mute)">alveolar ventilation, × normal</text>`;
+const curve=(fn,col,w,dash)=>{let d="";for(let p=X0;p<=X1;p+=0.5)d+=(p>X0?"L":"M")+X(p).toFixed(1)+","+Y(fn(p)).toFixed(1);return `<path d="${d}" fill="none" style="stroke:${col}" stroke-width="${w}" ${dash?'stroke-dasharray="6 5"':""}/>`};
+let b="";
+b+=curve(p=>ctrl(p,BASE),"var(--grey)",2,true)+curve(p=>40/p,"var(--grey)",2,true);
+b+=curve(p=>40*(st.vc/100)/p,"var(--amber)",3.5,false)+curve(p=>ctrl(p),"var(--acc)",4,false);
+g+=`<g clip-path="url(#cp)">${b}</g>`;
+const o=solve();
+g+=`<line x1="${X(o.pc)}" x2="${X(o.pc)}" y1="${Y(o.va)}" y2="${Y(0)}" style="stroke:var(--acc)" stroke-dasharray="4 3"/><circle cx="${X(o.pc)}" cy="${Y(o.va)}" r="10" style="fill:var(--acc)" stroke="#fff" stroke-width="3"/>`;
+g+=`<text x="${X(o.pc)+14}" y="${Y(o.va)-12}" style="fill:var(--acc)">operating point</text>`;
+g+=`<text x="${X(B)+4}" y="${Y(0)-8}" style="font-size:12px;fill:var(--mute)">apneic threshold</text>`;
+svg.innerHTML=g;return o};
+new ResizeObserver(()=>draw()).observe(svg);
+const render=()=>{$("cgo").textContent=st.cg+"%";$("hgo").textContent=st.hg+"%";$("fio").textContent=st.fi+"%";$("alto").textContent=st.alt.toLocaleString("en-US")+" m";$("vco").textContent=st.vc+"%";
+const o=draw()||solve();const po=pao(o.pc);
+$("va").textContent=o.va.toFixed(2);$("pc").textContent=Math.round(o.pc);$("po").textContent=Math.round(po);
+$("ph").textContent=(6.1+Math.log10(24/(0.03*o.pc))).toFixed(2);
+const h=hyp(po,st.hg),c=st.cg/100*(o.pc-B)/(40-B);
+$("drv").innerHTML=po<60&&st.hg>0?`Hypoxia: carotid bodies multiply the CO₂ drive by ${h.toFixed(1)}×, so P<sub>a</sub>CO<sub>2</sub> falls below normal.`:st.hg===0&&po<60?"No carotid bodies: hypoxia adds no drive, so ventilation barely rises and P<sub>a</sub>O<sub>2</sub> stays dangerously low.":o.pc>50?"CO₂ is high but the controller responds weakly: hypoventilation and respiratory acidosis.":"Mostly CO₂ acting on central chemoreceptors (via CSF pH).";
+document.querySelectorAll("#chips button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.i===st.pre)));};
+const ids=["cg","hg","fi","alt","vc"];
+const sync=()=>{ids.forEach(k=>$(k).value=st[k]);render()};
+ids.forEach(k=>$(k).addEventListener("input",e=>{st[k]=+e.target.value;st.pre=-1;render()}));
+$("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;Object.assign(st,BASE,PRE[+b.dataset.i][1]);st.pre=+b.dataset.i;sync()});
+st.pre=0;sync();
+}
+</script>
+
+</body>
+</html>
