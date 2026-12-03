@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gas exchanger designs: alveolus, bird, fish</title>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
 /* figure | readouts | controls */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1320);--ink:light-dark(#101820,#e9eef5);--mute:light-dark(#4f5b69,#a9b8ca);--line:light-dark(#d5dde7,#2a3850);--panel:light-dark(#f2f6fb,#131d2d);--acc:light-dark(#2a2ae0,#9a9aff);--accink:light-dark(#fff,#0c1320);--red:#d7263d;--sky:#1e9be0;--rose:#e05a74;--grey:light-dark(#7d8a99,#5d6b7c);--amber:#e0a030;--teal:#1f9e89}
+:root{color-scheme:dark;--bg:#14181F;--ink:#E9EDF2;--mute:#A9B4C2;--line:#2E3744;--panel:#1B212B;--acc:#6E9BFF;--accink:#0B1020;--red:#FF6B6B;--sky:#4FB3F0;--rose:#F07A92;--grey:#7D8896;--amber:#FFB454;--teal:#3CC7A8}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 'Atkinson Hyperlegible',system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:'Atkinson Hyperlegible',sans-serif;line-height:1.05;margin:0}
 sub{font-size:.65em}
-.s{font:700 1em "Barlow Condensed",sans-serif;white-space:nowrap}
+.s{font:700 1em 'Atkinson Hyperlegible',sans-serif;white-space:nowrap}
 .vd{position:relative;display:inline-block}.vd::before{content:"";position:absolute;left:50%;top:-.02em;width:.16em;height:.16em;border-radius:50%;background:currentColor;transform:translateX(-50%)}
 @media (min-width:1500px) and (min-height:850px){html{zoom:1.2}}
 @media (min-width:1800px) and (min-height:1000px){html{zoom:1.35}}
@@ -27,28 +27,28 @@ sub{font-size:.65em}
 .col{display:flex;flex-direction:column;gap:10px}
 .fig{position:relative;min-height:300px;border-radius:12px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
-svg text{font:600 15px Barlow,sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:4px;fill:var(--ink)}
-svg .sym{font:700 18px "Barlow Condensed",sans-serif}
-label{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+svg text{font:700 15px 'Atkinson Hyperlegible',sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:4px;fill:var(--ink)}
+svg .sym{font:700 18px 'Atkinson Hyperlegible',sans-serif}
+label{display:flex;justify-content:space-between;gap:10px;font-weight:700}
 label output{white-space:nowrap;font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;height:34px;accent-color:var(--acc);margin:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-button{font:500 15px Barlow,sans-serif;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 10px;cursor:pointer}
+button{font:500 15px 'Atkinson Hyperlegible',sans-serif;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 10px;cursor:pointer}
 button[aria-pressed=true],button.primary{background:var(--acc);color:var(--accink);border-color:var(--acc)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 .hint{font-size:13px;color:var(--mute);margin:0}
 .nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .num{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
-.num .sym{display:block;font:700 clamp(22px,2.1vw,28px)/1.15 "Barlow Condensed",sans-serif}
-.num b{display:block;font:700 clamp(26px,2.5vw,36px)/1 "Barlow Condensed",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.num .sym{display:block;font:700 clamp(22px,2.1vw,28px)/1.15 'Atkinson Hyperlegible',sans-serif}
+.num b{display:block;font:700 clamp(26px,2.5vw,36px)/1 'Atkinson Hyperlegible',sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
 .num .dec{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .num.wide{grid-column:1/-1}
 .key{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:baseline;font-size:15px}
-.key b{font:700 23px/1.1 "Barlow Condensed",sans-serif;color:var(--acc);white-space:nowrap}
+.key b{font:700 23px/1.1 'Atkinson Hyperlegible',sans-serif;color:var(--acc);white-space:nowrap}
 .keyh{font-size:21px;margin-bottom:4px}
-.eq{font:600 20px "Barlow Condensed",sans-serif;white-space:nowrap;overflow-x:auto}
+.eq{font:700 20px 'Atkinson Hyperlegible',sans-serif;white-space:nowrap;overflow-x:auto}
 .src{font-size:12.5px;color:var(--mute);margin:4px 0 0}
-.msg{font-weight:600;margin:0}
+.msg{font-weight:700;margin:0}
 @media (min-width:1000px) and (min-height:600px){
 html,body{height:100%}
 body{overflow:hidden}
@@ -63,7 +63,7 @@ body{overflow:hidden}
 <style>
 .tog{display:flex;gap:6px}.tog button{flex:1}
 .bars{display:grid;gap:6px;margin-top:4px}
-.bar{display:grid;grid-template-columns:110px 1fr 46px;gap:8px;align-items:center;font-size:14px;font-weight:600}
+.bar{display:grid;grid-template-columns:110px 1fr 46px;gap:8px;align-items:center;font-size:14px;font-weight:700}
 .bar i{display:block;height:16px;border-radius:6px;background:var(--line);position:relative;overflow:hidden}
 .bar i b{position:absolute;left:0;top:0;bottom:0;background:var(--acc);border-radius:6px}
 .bar i s{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--red)}
@@ -94,7 +94,7 @@ body{overflow:hidden}
 
 <div class="col">
 <div class="panel">
-<label for="vq"><span>Ventilation : perfusion (O<sub>2</sub> capacity rates)</span><output id="vqo"></output></label>
+<label for="vq"><span>Ventilation : perfusion</span><output id="vqo"></output></label>
 <input id="vq" type="range" min="0.4" max="3" step="0.05" value="1">
 <label for="dl"><span>Diffusing capacity of the exchanger</span><output id="dlo"></output></label>
 <input id="dl" type="range" min="0.3" max="8" step="0.1" value="3">

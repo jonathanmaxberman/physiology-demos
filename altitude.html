@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Altitude and Inspired O2</title>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
 /* VOICE teaching tool projected in a lecture hall; one screen, no scrolling
    IDEA a highway elevation sign plus a column of air carried up the mountain
@@ -12,12 +12,12 @@
    COLOUR white page, deck blue #2a2ae0 accent (matches lecture titles), O2 red, sky blues in the picture
    TYPE Barlow Condensed + Barlow
    LAYOUT wide: picture | readouts | controls + symbol key, all in 100svh; narrow: stacked and scrolling */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1320);--ink:light-dark(#101820,#e9eef5);--mute:light-dark(#4f5b69,#a9b8ca);--line:light-dark(#d5dde7,#2a3850);--panel:light-dark(#f2f6fb,#131d2d);--acc:light-dark(#2a2ae0,#9a9aff);--accink:light-dark(#fff,#0c1320);--o2:#d7263d;--n2:light-dark(#9db4cc,#4f6a88);--ar:light-dark(#c7b9e6,#6a5c8f);--co2:#2a9d8f;--sky1:light-dark(#9fd3f5,#1b3554);--sky2:light-dark(#e8f5fd,#0e1b2c)}
+:root{color-scheme:dark;--bg:#14181F;--ink:#E9EDF2;--mute:#A9B4C2;--line:#2E3744;--panel:#1B212B;--acc:#6E9BFF;--accink:#0B1020;--o2:#d7263d;--n2:#4f6a88;--ar:#6a5c8f;--co2:#2a9d8f;--sky1:#1b3554;--sky2:#0e1b2c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 'Atkinson Hyperlegible',system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:'Atkinson Hyperlegible',sans-serif;line-height:1.05;margin:0}
 sub{font-size:.65em}
 @media (min-width:1500px) and (min-height:850px){html{zoom:1.2}}
 @media (min-width:1800px) and (min-height:1000px){html{zoom:1.35}}
@@ -42,42 +42,42 @@ body{overflow:hidden}
 <style>
 .figwrap{position:relative;min-height:300px;border-radius:12px;overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2))}
 .figwrap>svg{position:absolute;inset:0;width:100%;height:100%}
-svg text{font:600 15px Barlow,sans-serif;paint-order:stroke;stroke:var(--sky2);stroke-width:4px;fill:var(--ink)}
-label{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+svg text{font:700 15px 'Atkinson Hyperlegible',sans-serif;paint-order:stroke;stroke:var(--sky2);stroke-width:4px;fill:var(--ink)}
+label{display:flex;justify-content:space-between;gap:10px;font-weight:700}
 label output{white-space:nowrap;font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;height:36px;accent-color:var(--acc);margin:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-button,select{font:500 15px Barlow,sans-serif;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 10px;cursor:pointer}
+button,select{font:500 15px 'Atkinson Hyperlegible',sans-serif;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 10px;cursor:pointer}
 button[aria-pressed=true]{background:var(--acc);color:var(--accink);border-color:var(--acc)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--o2);outline-offset:2px}
 select{width:100%;margin-top:4px}
 .hint{font-size:14px;color:var(--mute);margin:2px 0 0}
 .sign{background:var(--acc);color:var(--accink);border-radius:10px;padding:8px 14px}
-.sign .big{font:700 clamp(32px,3.6vw,48px)/1 "Barlow Condensed",sans-serif}
+.sign .big{font:700 clamp(32px,3.6vw,48px)/1 'Atkinson Hyperlegible',sans-serif}
 .sign small{display:block;font-size:15px;opacity:.9}
 .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .num{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
-.num .sym{display:block;font:700 clamp(24px,2.2vw,30px)/1.1 "Barlow Condensed",sans-serif}
-.num b{display:block;font:700 clamp(28px,2.6vw,38px)/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.num .sym{display:block;font:700 clamp(24px,2.2vw,30px)/1.1 'Atkinson Hyperlegible',sans-serif}
+.num b{display:block;font:700 clamp(28px,2.6vw,38px)/1 'Atkinson Hyperlegible',sans-serif;white-space:nowrap}
 .num .dec{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .num.o2 .sym,.num.o2 b{color:var(--o2)}
 .num.bad b{text-decoration:underline wavy}
 .air h2{font-size:21px}
-.lab{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:600;margin:6px 0 2px}
+.lab{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700;margin:6px 0 2px}
 .lab span:last-child{color:var(--mute);font-weight:500;white-space:nowrap}
-.symi{font:700 17px "Barlow Condensed",sans-serif}
+.symi{font:700 17px 'Atkinson Hyperlegible',sans-serif}
 .stk{display:flex;height:28px;border-radius:5px;overflow:hidden;border:1px solid var(--line);transition:width .25s}
 .stk i{display:block;height:100%}
 .row{display:grid;grid-template-columns:2.6em minmax(0,1fr) 7.6em;gap:8px;align-items:center;font-size:15px;margin:3px 0}
 .bar{height:18px;background:var(--bg);border:1px solid var(--line);border-radius:4px;overflow:hidden}
 .bar i{display:block;height:100%;transition:width .25s}
 .row .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.ratio{font:700 19px "Barlow Condensed",sans-serif;margin:6px 0 0}
-.ratio small{font:500 14px Barlow,sans-serif;color:var(--mute)}
+.ratio{font:700 19px 'Atkinson Hyperlegible',sans-serif;margin:6px 0 0}
+.ratio small{font:500 14px 'Atkinson Hyperlegible',sans-serif;color:var(--mute)}
 .key{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;align-items:baseline;font-size:15px}
-.key b{font:700 24px/1.05 "Barlow Condensed",sans-serif;color:var(--acc);text-align:center}
+.key b{font:700 24px/1.05 'Atkinson Hyperlegible',sans-serif;color:var(--acc);text-align:center}
 .keyh{font-size:21px;margin-bottom:4px}
-.eq{font:600 20px "Barlow Condensed",sans-serif;white-space:nowrap;overflow-x:auto}
+.eq{font:700 20px 'Atkinson Hyperlegible',sans-serif;white-space:nowrap;overflow-x:auto}
 .src{font-size:12.5px;color:var(--mute);margin:4px 0 0}
 </style>
 <main class="app">
@@ -167,7 +167,7 @@ const snow=`M${slopeX(7000)},${y(7000)} L${peakX},${y(8849)} L${peakX+(baseR-pea
 const far=`M0,${H} L0,${y(2600)} L${W*.18},${y(3900)} L${W*.33},${y(2100)} L${W*.5},${y(4600)} L${W*.62},${y(2800)} L${W},${y(3600)} L${W},${H} Z`;
 const ticks=PLACES.filter(p=>!p[0].startsWith("Tibetan")).map(p=>{const yy=y(p[1])+(p[1]<0?14:p[1]===0?-6:0);return `<line x1="${ml}" x2="${ml+10}" y1="${yy}" y2="${yy}" style="stroke:var(--ink)" stroke-width="2"/><text x="${ml+14}" y="${yy+5}">${W<520?p[0].split(" ")[0]:p[0]} ${fmt(p[1])} m</text>`}).join("");
 const hy=y(st.h),hx=slopeX(st.h);
-svg.innerHTML=`<path d="${far}" style="fill:var(--n2)" opacity=".35"/><path d="${ridge}" style="fill:light-dark(#6b7f62,#2e3b2c)"/><defs><linearGradient id="shade" x1="0" x2="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset=".75" stop-color="#000" stop-opacity=".25"/></linearGradient></defs><path d="${ridge}" fill="url(#shade)"/><path d="${snow}" fill="#fff" opacity=".9"/>
+svg.innerHTML=`<path d="${far}" style="fill:var(--n2)" opacity=".35"/><path d="${ridge}" style="fill:#2e3b2c"/><defs><linearGradient id="shade" x1="0" x2="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset=".75" stop-color="#000" stop-opacity=".25"/></linearGradient></defs><path d="${ridge}" fill="url(#shade)"/><path d="${snow}" fill="#fff" opacity=".9"/>
 <line x1="0" x2="${W}" y1="${hy}" y2="${hy}" style="stroke:var(--acc)" stroke-width="2.5" stroke-dasharray="6 5"/>${ticks}
 <circle cx="${hx}" cy="${hy}" r="10" style="fill:var(--o2)" stroke="#fff" stroke-width="3"/>`;
 };
