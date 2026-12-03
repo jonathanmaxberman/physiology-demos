@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fetal circulation and birth</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* figure | readouts | controls */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1320);--ink:light-dark(#101820,#e9eef5);--mute:light-dark(#4f5b69,#a9b8ca);--line:light-dark(#d5dde7,#2a3850);--panel:light-dark(#f2f6fb,#131d2d);--acc:light-dark(#2a2ae0,#9a9aff);--accink:light-dark(#fff,#0c1320);--red:#d7263d;--sky:#1e9be0;--rose:#e05a74;--grey:light-dark(#7d8a99,#5d6b7c);--amber:#e0a030;--teal:#1f9e89}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+sub{font-size:.65em}
+.s{font:700 1em "Barlow Condensed",sans-serif;white-space:nowrap}
+.vd{position:relative;display:inline-block}.vd::before{content:"";position:absolute;left:50%;top:-.02em;width:.16em;height:.16em;border-radius:50%;background:currentColor;transform:translateX(-50%)}
+@media (min-width:1500px) and (min-height:850px){html{zoom:1.2}}
+@media (min-width:1800px) and (min-height:1000px){html{zoom:1.35}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:grid;gap:12px;padding:12px max(2vw,14px)}
+.top{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}
+.top h1{font-size:clamp(28px,3vw,40px)}
+.top p{margin:0;color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.col{display:flex;flex-direction:column;gap:10px}
+.fig{position:relative;min-height:300px;border-radius:12px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:600 15px Barlow,sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:4px;fill:var(--ink)}
+svg .sym{font:700 18px "Barlow Condensed",sans-serif}
+label{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+label output{white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:34px;accent-color:var(--acc);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button{font:500 15px Barlow,sans-serif;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 10px;cursor:pointer}
+button[aria-pressed=true],button.primary{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.num{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
+.num .sym{display:block;font:700 clamp(22px,2.1vw,28px)/1.15 "Barlow Condensed",sans-serif}
+.num b{display:block;font:700 clamp(26px,2.5vw,36px)/1 "Barlow Condensed",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.num .dec{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.num.wide{grid-column:1/-1}
+.key{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:baseline;font-size:15px}
+.key b{font:700 23px/1.1 "Barlow Condensed",sans-serif;color:var(--acc);white-space:nowrap}
+.keyh{font-size:21px;margin-bottom:4px}
+.eq{font:600 20px "Barlow Condensed",sans-serif;white-space:nowrap;overflow-x:auto}
+.src{font-size:12.5px;color:var(--mute);margin:4px 0 0}
+.msg{font-weight:600;margin:0}
+@media (min-width:1000px) and (min-height:600px){
+html,body{height:100%}
+body{overflow:hidden}
+.app{height:100%;grid-template-columns:minmax(0,1.5fr) minmax(0,.9fr) minmax(0,.85fr);grid-template-rows:auto minmax(0,1fr)}
+.top{grid-column:1/-1}
+.col{min-height:0}
+.fig{flex:1;min-height:0}
+}
+</style>
+</head>
+<body>
+<style>
+.tog{display:flex;gap:6px}.tog button{flex:1}
+.stage{font:700 clamp(24px,2.4vw,32px)/1.1 "Barlow Condensed",sans-serif;color:var(--acc)}
+.ticks{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute);margin-top:-4px}
+@keyframes flow{to{stroke-dashoffset:-24}}
+.fl{animation:flow .9s linear infinite}
+</style>
+<main class="app">
+<header class="top">
+<h1>At birth, the lungs take over from the placenta</h1>
+<p>Before birth, blood bypasses the lungs through the foramen ovale and ductus arteriosus. Breathing drops pulmonary resistance, clamping the cord raises systemic resistance, and the shunts close.</p>
+</header>
+
+<div class="col">
+<div class="fig" aria-label="Fetal and newborn circulation"><svg id="svg"></svg></div>
+<div class="panel">
+<label for="sg"><span>Time</span><output id="sgo"></output></label>
+<input id="sg" type="range" min="0" max="300" step="1" value="0">
+<div class="ticks"><span>fetus</span><span>first breaths</span><span>cord clamped</span><span>days later</span></div>
+</div>
+</div>
+
+<div class="col">
+<div class="panel"><span class="stage" id="st"></span><p id="sd" style="margin:6px 0 0"></p></div>
+<div class="nums">
+<div class="num"><span class="sym">Lung blood flow</span><b id="lf"></b><span class="dec">% of adult-pattern flow</span></div>
+<div class="num"><span class="sym">Ductus arteriosus</span><b id="da"></b><span class="dec" id="dad"></span></div>
+<div class="num"><span class="sym">Foramen ovale</span><b id="fo"></b><span class="dec" id="fod"></span></div>
+<div class="num"><span class="sym">S<sub>a</sub>O<sub>2</sub>, descending aorta</span><b id="sa"></b><span class="dec">blood to the lower body</span></div>
+</div>
+</div>
+
+<div class="col">
+<div class="panel">
+<h2 class="keyh">Ductus arteriosus after birth</h2>
+<div class="tog" id="pda"><button type="button" data-v="0">Closes normally</button><button type="button" data-v="1">Stays open (PDA)</button></div>
+<p class="hint" style="margin-top:6px">Rising P<sub>O2</sub> and falling prostaglandin E<sub>2</sub> constrict the ductus. If it stays patent, blood flows left to right, from aorta into the pulmonary artery, and overloads the lungs: one of the most common congenital heart defects in dogs.</p>
+</div>
+<div class="panel">
+<h2 class="keyh">Reading the diagram</h2>
+<div class="key">
+<b>DV</b><span>ductus venosus: umbilical vein to IVC, past the liver</span>
+<b>FO</b><span>foramen ovale: right to left atrium</span>
+<b>DA</b><span>ductus arteriosus: pulmonary artery to aorta</span>
+<b>Width</b><span>arrow width ∝ blood flow; color = O<sub>2</sub> saturation</span>
+</div>
+</div>
+<div class="panel">
+<p class="src">Schematic. Flow fractions and saturations approximate the fetal lamb (Rudolph) as summarized in Dukes' Physiology of Domestic Animals (Fig. 38.11) and Cunningham 6e. Pigs and horses lack a distinct fetal Hb (lecture slide 20). Species differ in timing of ductus closure.</p>
+</div>
+</div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+// keyframes: t, placenta, lungs, da(+R→L), fo(+R→L), dv, SO2 {uv, pa, asc, desc, pv}, pressures {ra, la, pa, ao}
+const K=[
+{t:0,pl:40,lu:8,da:38,fo:30,dv:20,s:{uv:80,ivc:68,pa:52,asc:62,desc:55,pv:50},p:{ra:4,la:3,pa:50,ao:46},n:"Fetus",d:"The placenta oxygenates the blood. Lungs are fluid-filled with high vascular resistance, so most right-heart output crosses the ductus to the aorta, and oxygen-rich IVC blood streams through the foramen ovale to the left heart and brain."},
+{t:100,pl:35,lu:45,da:12,fo:15,dv:17,s:{uv:80,ivc:72,pa:60,asc:80,desc:75,pv:95},p:{ra:4,la:5,pa:38,ao:48},n:"First breaths",d:"Air fills the alveoli; rising P_AO₂ and lung expansion dilate pulmonary vessels. Pulmonary resistance falls, lung flow jumps, and more blood returns to the left atrium."},
+{t:200,pl:0,lu:95,da:-8,fo:0,dv:0,s:{uv:0,ivc:70,pa:70,asc:95,desc:94,pv:97},p:{ra:2,la:6,pa:25,ao:60},n:"Cord clamped",d:"Losing the low-resistance placenta raises systemic resistance and aortic pressure. Left atrial pressure now exceeds right, pushing the foramen ovale flap shut. Flow in the still-open ductus reverses: aorta to pulmonary artery."},
+{t:300,pl:0,lu:100,da:0,fo:0,dv:0,s:{uv:0,ivc:72,pa:73,asc:97,desc:97,pv:97},p:{ra:3,la:7,pa:18,ao:95},n:"Days later",d:"High P_O₂ and falling PGE₂ constrict the ductus (later the ligamentum arteriosum); the foramen ovale seals (fossa ovalis); the ductus venosus closes. Series circulation: adult pattern."}];
+const st={t:0,pda:0};
+const lerp=(a,b,f)=>a+(b-a)*f;
+const at=t=>{let i=0;while(i<K.length-2&&t>K[i+1].t)i++;const a=K[i],b=K[i+1],f=Math.max(0,Math.min(1,(t-a.t)/(b.t-a.t)));
+const r={};for(const k of ["pl","lu","da","fo","dv"])r[k]=lerp(a[k],b[k],f);r.s={};for(const k in a.s)r.s[k]=lerp(a.s[k],b.s[k],f);r.p={};for(const k in a.p)r.p[k]=lerp(a.p[k],b.p[k],f);
+const near=f<0.5?a:b;r.n=near.n;r.d=near.d;
+if(st.pda&&t>150){const g=Math.min(1,(t-150)/80);r.da=lerp(r.da,-35,g);r.lu=lerp(r.lu,135,g);r.s.pa=lerp(r.s.pa,85,g);if(t>250){r.n="Patent ductus arteriosus";r.d="The ductus never constricts. Aortic pressure exceeds pulmonary, so blood shunts left to right: lungs and left heart are volume-overloaded, and a continuous (machinery) murmur is heard."}}
+return r};
+const col=s=>{// saturation 40→97 : blue→red
+const f=Math.max(0,Math.min(1,(s-40)/57));return `hsl(${Math.round(230+(355-230)*f)},70%,${Math.round(50-f*4)}%)`};
+const svg=$("svg");
+const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const r=at(st.t);
+const P=(x,y)=>[x*W,y*H];
+const node=(x,y,w,h,label,fill)=>{const [cx,cy]=P(x,y);return `<rect x="${cx-w/2}" y="${cy-h/2}" width="${w}" height="${h}" rx="10" style="fill:${fill};stroke:var(--line)" stroke-width="2"/><text x="${cx}" y="${cy+5}" text-anchor="middle">${label}</text>`};
+const wid=f=>Math.max(1.5,Math.abs(f)*0.42);
+const path=(d,f,s,lab,lx,ly,closed)=>{if(Math.abs(f)<0.6||closed)return `<path d="${d}" fill="none" style="stroke:var(--grey)" stroke-width="2" stroke-dasharray="3 5"/>`+(lab?`<text x="${lx}" y="${ly}" text-anchor="middle" style="font-size:13px;fill:var(--mute)">${lab.replace(/ [→←]$/,"")} closed</text>`:"");
+return `<path d="${d}" fill="none" style="stroke:${col(s)}" stroke-width="${wid(f)}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="${Math.max(1,wid(f)/4)}" stroke-dasharray="4 8" class="fl"/>`+(lab?`<text x="${lx}" y="${ly}" text-anchor="middle" style="font:700 15px 'Barlow Condensed';fill:var(--ink)">${lab}</text>`:"")};
+const [lx,ly]=P(.5,.1),[rhx,rhy]=P(.3,.5),[lhx,lhy]=P(.7,.5),[hx,hy]=P(.9,.1),[bx,by]=P(.72,.86),[plx,ply]=P(.3,.88),[lvx,lvy]=P(.1,.68);
+const jy=H*.3,pjx=rhx+22,ajx=lhx-22;
+const rv=r.lu+Math.max(r.da,0),lvOut=30+Math.max(10,40+r.pl*0.3);
+let g="";
+// right ventricle → pulmonary trunk → lungs
+g+=path(`M${rhx+22},${rhy-28} L${pjx},${jy}`,Math.max(rv,r.lu),r.s.pa);
+g+=path(`M${pjx},${jy} C${pjx},${ly+10} ${lx-80},${ly} ${lx-50},${ly}`,r.lu,r.s.pa);
+// lungs → left atrium (pulmonary veins)
+g+=path(`M${lx+50},${ly} C${lhx+40},${ly} ${lhx+30},${ly+20} ${lhx+30},${lhy-28}`,r.lu,r.s.pv);
+// left ventricle → aortic arch
+g+=path(`M${lhx-22},${lhy-28} L${ajx},${jy}`,lvOut,r.s.asc);
+// ductus arteriosus between pulmonary trunk and arch
+const daD=r.da>=0?`M${pjx+6},${jy} L${ajx-6},${jy}`:`M${ajx-6},${jy} L${pjx+6},${jy}`;
+g+=path(daD,r.da,r.da>=0?r.s.pa:r.s.asc,`ductus arteriosus ${r.da>=0?"→":"←"}`,(pjx+ajx)/2,jy+(Math.abs(r.da)<0.6?18:wid(r.da)/2+18),Math.abs(r.da)<0.6);
+// arch → head; arch → descending aorta → lower body
+g+=path(`M${ajx},${jy} C${ajx},${hy+40} ${hx-60},${hy} ${hx-50},${hy}`,30,r.s.asc);
+g+=path(`M${ajx},${jy} C${W*.86},${jy} ${W*.86},${by-40} ${bx+40},${by-20}`,Math.max(10,40+r.pl*0.3),r.s.desc);
+// foramen ovale RA→LA
+g+=path(`M${rhx+48},${rhy+8} L${lhx-48},${lhy+8}`,r.fo,r.s.ivc,"FO →",(rhx+lhx)/2,rhy-4,Math.abs(r.fo)<0.6);
+// umbilical arteries (lower body → placenta), umbilical vein → liver → DV → IVC
+g+=path(`M${bx-56},${by+8} C${bx-110},${by+40} ${plx+110},${ply+40} ${plx+55},${ply+8}`,r.pl,r.s.desc,"",0,0,r.pl<0.6);
+g+=path(`M${plx-55},${ply} C${lvx},${ply} ${lvx},${lvy+30} ${lvx},${lvy+20}`,r.pl,r.s.uv,"",0,0,r.pl<0.6);
+g+=path(`M${lvx+20},${lvy-20} C${lvx+30},${rhy+10} ${rhx-80},${rhy+10} ${rhx-48},${rhy+10}`,Math.max(r.dv,0),r.s.uv,"DV",lvx+44,lvy-26,r.dv<0.6);
+// venae cavae: lower body → RA (IVC); head → RA (SVC) around the left
+g+=path(`M${bx-56},${by-8} C${rhx+10},${by-10} ${rhx},${rhy+60} ${rhx},${rhy+28}`,40,72);
+g+=path(`M${hx},${hy-20} C${hx},${H*.02} ${W*.12},${H*.02} ${W*.12},${H*.25} C${W*.12},${rhy-10} ${rhx-70},${rhy-10} ${rhx-48},${rhy-10}`,22,65);
+g+=node(.5,.1,100,40,"Lungs","light-dark(#e6f2fb,#1c2c3e)");
+g+=node(.3,.5,96,56,"Right heart","light-dark(#e8e6fb,#26243e)")+node(.7,.5,96,56,"Left heart","light-dark(#fbe6ea,#3e2430)");
+g+=node(.9,.1,96,36,"Head","var(--panel)")+node(.72,.86,112,40,"Lower body","var(--panel)");
+g+=node(.1,.68,70,36,"Liver","var(--panel)");
+g+=r.pl>0.6?node(.3,.88,104,40,"Placenta","light-dark(#fbe0e0,#3e2020)"):`<text x="${plx}" y="${ply+5}" text-anchor="middle" style="fill:var(--mute)">placenta gone</text>`;
+// saturation key
+const kx=W-150,ky=H-26;let gr="";for(let i=0;i<=20;i++)gr+=`<rect x="${kx+i*6}" y="${ky}" width="6" height="10" style="fill:${col(40+i*57/20)}"/>`;
+g+=gr+`<text x="${kx-6}" y="${ky+10}" text-anchor="end" style="font-size:12px">S<tspan baseline-shift="sub" font-size="9">O2</tspan> 40%</text><text x="${kx+130}" y="${ky+10}" style="font-size:12px">97%</text>`;
+svg.innerHTML=g;return r};
+new ResizeObserver(()=>draw()).observe(svg);
+const fixP=s=>s.replace(/P_A/g,"P<sub>A</sub>").replace(/P_O₂/g,"P<sub>O2</sub>");
+const render=()=>{const r=draw()||at(st.t);
+$("sgo").textContent=st.t<100?"before birth":st.t<200?"seconds–minutes":st.t<300?"minutes–hours":"days";
+$("st").textContent=r.n;$("sd").innerHTML=fixP(r.d);
+$("lf").textContent=Math.round(r.lu)+"%";
+$("da").textContent=Math.abs(r.da)<0.6?"closed":r.da>0?"R → L":"L → R";$("dad").textContent=Math.abs(r.da)<0.6?"ligamentum arteriosum":r.da>0?"pulmonary artery to aorta":"aorta to pulmonary artery";
+$("fo").textContent=r.fo<0.6?"closed":"open";$("fod").textContent=`RA ${r.p.ra.toFixed(0)} vs LA ${r.p.la.toFixed(0)} mmHg`;
+$("sa").textContent=Math.round(r.s.desc)+"%";
+document.querySelectorAll("#pda button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.v===st.pda)));};
+$("sg").addEventListener("input",e=>{st.t=+e.target.value;render()});
+$("pda").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.pda=+b.dataset.v;if(st.pda&&st.t<300){st.t=300;$("sg").value=300}render()});
+render();
+}
+</script>
+
+</body>
+</html>
