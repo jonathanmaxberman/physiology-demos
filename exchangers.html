@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gas exchanger designs: alveolus, bird, fish</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* figure | readouts | controls */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1320);--ink:light-dark(#101820,#e9eef5);--mute:light-dark(#4f5b69,#a9b8ca);--line:light-dark(#d5dde7,#2a3850);--panel:light-dark(#f2f6fb,#131d2d);--acc:light-dark(#2a2ae0,#9a9aff);--accink:light-dark(#fff,#0c1320);--red:#d7263d;--sky:#1e9be0;--rose:#e05a74;--grey:light-dark(#7d8a99,#5d6b7c);--amber:#e0a030;--teal:#1f9e89}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+sub{font-size:.65em}
+.s{font:700 1em "Barlow Condensed",sans-serif;white-space:nowrap}
+.vd{position:relative;display:inline-block}.vd::before{content:"";position:absolute;left:50%;top:-.02em;width:.16em;height:.16em;border-radius:50%;background:currentColor;transform:translateX(-50%)}
+@media (min-width:1500px) and (min-height:850px){html{zoom:1.2}}
+@media (min-width:1800px) and (min-height:1000px){html{zoom:1.35}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:grid;gap:12px;padding:12px max(2vw,14px)}
+.top{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}
+.top h1{font-size:clamp(28px,3vw,40px)}
+.top p{margin:0;color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.col{display:flex;flex-direction:column;gap:10px}
+.fig{position:relative;min-height:300px;border-radius:12px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:600 15px Barlow,sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:4px;fill:var(--ink)}
+svg .sym{font:700 18px "Barlow Condensed",sans-serif}
+label{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+label output{white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:34px;accent-color:var(--acc);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button{font:500 15px Barlow,sans-serif;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 10px;cursor:pointer}
+button[aria-pressed=true],button.primary{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.num{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
+.num .sym{display:block;font:700 clamp(22px,2.1vw,28px)/1.15 "Barlow Condensed",sans-serif}
+.num b{display:block;font:700 clamp(26px,2.5vw,36px)/1 "Barlow Condensed",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.num .dec{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.num.wide{grid-column:1/-1}
+.key{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:baseline;font-size:15px}
+.key b{font:700 23px/1.1 "Barlow Condensed",sans-serif;color:var(--acc);white-space:nowrap}
+.keyh{font-size:21px;margin-bottom:4px}
+.eq{font:600 20px "Barlow Condensed",sans-serif;white-space:nowrap;overflow-x:auto}
+.src{font-size:12.5px;color:var(--mute);margin:4px 0 0}
+.msg{font-weight:600;margin:0}
+@media (min-width:1000px) and (min-height:600px){
+html,body{height:100%}
+body{overflow:hidden}
+.app{height:100%;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.95fr);grid-template-rows:auto minmax(0,1fr)}
+.top{grid-column:1/-1}
+.col{min-height:0}
+.fig{flex:1;min-height:0}
+}
+</style>
+</head>
+<body>
+<style>
+.tog{display:flex;gap:6px}.tog button{flex:1}
+.bars{display:grid;gap:6px;margin-top:4px}
+.bar{display:grid;grid-template-columns:110px 1fr 46px;gap:8px;align-items:center;font-size:14px;font-weight:600}
+.bar i{display:block;height:16px;border-radius:6px;background:var(--line);position:relative;overflow:hidden}
+.bar i b{position:absolute;left:0;top:0;bottom:0;background:var(--acc);border-radius:6px}
+.bar i s{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--red)}
+</style>
+<main class="app">
+<header class="top">
+<h1>Birds and fish beat the alveolus</h1>
+<p>How gas and blood meet sets the best possible arterial P<sub>O2</sub>. A mixed pool (mammals) can't beat expired gas; crosscurrent (birds) can; countercurrent (fish) can approach inspired.</p>
+</header>
+
+<div class="col">
+<div class="tog" id="ty"><button type="button" data-t="pool">Alveolus (pool)</button><button type="button" data-t="cross">Bird (crosscurrent)</button><button type="button" data-t="counter">Fish (countercurrent)</button></div>
+<div class="fig" aria-label="Exchanger diagram and PO2 profiles"><svg id="svg"></svg></div>
+</div>
+
+<div class="col">
+<div class="nums">
+<div class="num"><span class="sym">Arterial P<sub>O2</sub></span><b id="pa"></b><span class="dec">blood leaving the exchanger</span></div>
+<div class="num"><span class="sym">Expired P<sub>O2</sub></span><b id="pe"></b><span class="dec">gas or water leaving</span></div>
+<div class="num wide"><span class="sym">Arterial − expired</span><b id="d"></b><span class="dec" id="dd"></span></div>
+</div>
+<div class="panel">
+<h2 class="keyh">Same settings, three designs</h2>
+<div class="bars" id="bars"></div>
+<p class="hint" style="margin-top:6px">Bar = arterial P<sub>O2</sub>; red tick = expired P<sub>O2</sub>.</p>
+</div>
+</div>
+
+<div class="col">
+<div class="panel">
+<label for="vq"><span>Ventilation : perfusion (O<sub>2</sub> capacity rates)</span><output id="vqo"></output></label>
+<input id="vq" type="range" min="0.4" max="3" step="0.05" value="1">
+<label for="dl"><span>Diffusing capacity of the exchanger</span><output id="dlo"></output></label>
+<input id="dl" type="range" min="0.3" max="8" step="0.1" value="3">
+<p class="hint">Birds: thinner barrier (≈0.1 µm) and more surface per gram than mammals (lecture slide 11).</p>
+</div>
+<div class="panel">
+<h2 class="keyh">Reading the designs</h2>
+<div class="key">
+<b>Pool</b><span>all blood sees one alveolar P<sub>O2</sub>; best case arterial = expired</span>
+<b>Cross</b><span>capillaries cross the parabronchus; early ones see fresh air, so mixed blood can exceed expired</span>
+<b>Counter</b><span>water and blood flow opposite; blood leaves next to incoming water</span>
+</div>
+</div>
+<div class="panel">
+<p class="src">Inspired P<sub>O2</sub> 150, venous 40 mmHg. O<sub>2</sub> content treated as linear in P<sub>O2</sub> (no Hb curve) so the geometry stands out; classic exchanger analysis after Piiper &amp; Scheid; see Dukes' Fig. 26-3 and the J Exp Biol 214:2455 figure on lecture slide 10.</p>
+</div>
+</div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const PI=150,PV=40,N=60;
+const st={t:"cross",vq:1,dl:3};
+// capacity rates: gas G = vq, blood B = 1 ; diffusing capacity D (same units)
+const pool=(G,D)=>{// well-mixed gas PA; blood equilibrates partially: Pa = PA - (PA-PV)e^{-D}
+const k=1-Math.exp(-D);// fraction equilibrated
+// G(PI-PA) = (Pa-PV),  Pa = PV + k(PA-PV)  → PA = (G*PI + k*PV)/(G + k)
+const PA=(G*PI+k*PV)/(G+k),Pa=PV+k*(PA-PV);return {pa:Pa,pe:PA,gas:Array.from({length:N+1},()=>PA),blood:Array.from({length:N+1},(_,i)=>PV+(Pa-PV)*(1-Math.exp(-D*i/N))/k)}};
+const cross=(G,D)=>{// gas runs i=0..N; each segment gets blood 1/N, equilibrates with local gas by factor k
+const k=1-Math.exp(-D);let pg=PI;const gas=[pg],cap=[];let sum=0;
+for(let i=0;i<N;i++){const pb=PV+k*(pg-PV);sum+=pb/N;cap.push(pb);pg-=(pb-PV)/N/G;gas.push(pg)}
+return {pa:sum,pe:pg,gas,cap}};
+const counter=(G,D)=>{// blood i=0..N (entering at x=0), water opposite; shooting on outlet water P
+const f=pw0=>{let pb=PV,pw=pw0;const b=[pb],w=[pw];for(let i=0;i<N;i++){const q=D/N*(pw-pb);pb+=q;pw+=q/G;b.push(pb);w.push(pw)}return {b,w,pin:pw}};
+let lo=PV,hi=PI;for(let i=0;i<60;i++){const m=(lo+hi)/2;f(m).pin<PI?lo=m:hi=m}const r=f((lo+hi)/2);return {pa:r.b[N],pe:r.w[0],blood:r.b.slice().reverse(),water:r.w.slice().reverse()}};
+const run=t=>t==="pool"?pool(st.vq,st.dl):t==="cross"?cross(st.vq,st.dl):counter(st.vq,st.dl);
+const svg=$("svg");
+const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const r=run(st.t);
+const ml=50,mr=20,pt=H*0.42,mt=24;
+let g="";
+// diagram band (top)
+const y0=mt+18,h0=pt-mt-50,x0=ml,x1=W-mr;
+g+=`<rect x="${x0}" y="${y0}" width="${x1-x0}" height="${h0*0.42}" rx="8" style="fill:var(--sky)" opacity=".12"/>`;
+const by=y0+h0*0.62;
+if(st.t==="cross"){for(let i=0;i<8;i++){const x=x0+(x1-x0)*(i+0.5)/8;const pb=r.cap[Math.floor((i+0.5)/8*N)];g+=`<line x1="${x}" x2="${x}" y1="${y0+h0*0.42}" y2="${by+18}" style="stroke:hsl(${230+125*(pb-40)/110},70%,50%)" stroke-width="5"/>`}
+g+=`<text x="${x0+6}" y="${by+36}" style="font-size:13px;fill:var(--mute)">capillaries cross the airway, then merge into arterial blood</text>`}
+else{const b=st.t==="pool"?r.blood:r.blood;g+=`<rect x="${x0}" y="${by}" width="${x1-x0}" height="16" rx="8" style="fill:var(--red)" opacity=".15"/>`;
+g+=`<text x="${x0+6}" y="${by+36}" style="font-size:13px;fill:var(--mute)">blood ${st.t==="counter"?"← flows opposite to water":"passes a well-mixed gas pool"}</text>`}
+const arrow=(xa,xb,y,c)=>`<line x1="${xa}" x2="${xb}" y1="${y}" y2="${y}" style="stroke:${c}" stroke-width="3" marker-end="url(#ah)"/>`;
+g=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--mute)"/></marker></defs>`+g;
+g+=st.t==="pool"?`<text x="${(x0+x1)/2}" y="${y0+h0*0.27}" text-anchor="middle">gas in and out of a mixed pool (tidal)</text>`:arrow(x0+10,x0+80,y0+h0*0.21,"var(--mute)")+`<text x="${x0+90}" y="${y0+h0*0.27}">${st.t==="cross"?"air flows one way through the parabronchus":"water flows over the gill lamella"}</text>`;
+if(st.t==="counter")g+=arrow(x1-10,x1-80,by+8,"var(--mute)");
+// PO2 profile chart (bottom)
+const cy0=pt,cy1=H-40;const X=i=>x0+(x1-x0)*i/N,Y=p=>cy0+(cy1-cy0)*(1-p/160);
+for(let p=0;p<=160;p+=40)g+=`<line x1="${x0}" x2="${x1}" y1="${Y(p)}" y2="${Y(p)}" style="stroke:var(--line)"/><text x="${x0-6}" y="${Y(p)+5}" text-anchor="end" style="font-size:13px">${p}</text>`;
+g+=`<text x="${x0}" y="${cy0-8}" style="font-size:13px;fill:var(--mute)">P<tspan baseline-shift="sub" font-size="10">O2</tspan> along the exchanger (mmHg)</text><text x="${(x0+x1)/2}" y="${H-12}" text-anchor="middle" style="font-size:13px;fill:var(--mute)">position along gas path →</text>`;
+const pl=(arr,c,w,dash)=>`<path d="${arr.map((p,i)=>(i?"L":"M")+X(i).toFixed(1)+","+Y(p).toFixed(1)).join("")}" fill="none" style="stroke:${c}" stroke-width="${w}" ${dash?'stroke-dasharray="6 5"':""}/>`;
+g+=pl(r.gas||r.water,"var(--sky)",4);
+if(st.t==="cross"){g+=r.cap.map((p,i)=>`<circle cx="${X(i+0.5)}" cy="${Y(p)}" r="3" style="fill:var(--rose)"/>`).join("")}
+else{g+=pl(r.blood,"var(--rose)",4)}
+g+=`<line x1="${x0}" x2="${x1}" y1="${Y(r.pa)}" y2="${Y(r.pa)}" style="stroke:var(--red)" stroke-width="2.5" stroke-dasharray="8 4"/><text x="${x1-4}" y="${Y(r.pa)-8}" text-anchor="end" style="fill:var(--red)">arterial ${Math.round(r.pa)}</text>`;
+g+=`<text x="${x0+6}" y="${Y((r.gas||r.water)[0])-8}" style="fill:var(--sky);font-size:13px">${st.t==="counter"?"water":"gas"}</text>`;
+svg.innerHTML=g};
+new ResizeObserver(draw).observe(svg);
+const render=()=>{$("vqo").textContent=st.vq.toFixed(2);$("dlo").textContent=st.dl.toFixed(1);
+const r=run(st.t);$("pa").textContent=Math.round(r.pa);$("pe").textContent=Math.round(r.pe);
+const d=r.pa-r.pe;$("d").textContent=(d>0?"+":"")+Math.round(d)+" mmHg";$("dd").textContent=d>0.5?"arterial exceeds expired: impossible for an alveolus":"arterial cannot exceed expired";
+$("bars").innerHTML=[["pool","Alveolus"],["cross","Bird"],["counter","Fish"]].map(([t,n])=>{const q=run(t);return `<div class="bar"><span>${n}</span><i><b style="width:${q.pa/PI*100}%"></b><s style="left:${q.pe/PI*100}%"></s></i><span>${Math.round(q.pa)}</span></div>`}).join("");
+document.querySelectorAll("#ty button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.t===st.t)));draw()};
+$("ty").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.t=b.dataset.t;render()});
+$("vq").addEventListener("input",e=>{st.vq=+e.target.value;render()});
+$("dl").addEventListener("input",e=>{st.dl=+e.target.value;render()});
+render();
+}
+</script>
+
+</body>
+</html>
