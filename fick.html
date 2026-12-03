@@ -109,7 +109,7 @@ body{overflow:hidden}
 </div>
 <div class="panel">
 <div class="eq"><span class="vd">V</span><sub>gas</sub> = (A / T) × D × (P<sub>1</sub> − P<sub>2</sub>)</div>
-<p class="src">Rate shown relative to O<sub>2</sub> at rest (A, T normal; P<sub>A</sub>O<sub>2</sub> 100, P<sub><span class="vd">v</span></sub>O<sub>2</sub> 40). CO<sub>2</sub> is about 24× more soluble than O<sub>2</sub> and slightly heavier, so D is about 20× higher (Cunningham 6e, Ch. 47; West, Respiratory Physiology). CO<sub>2</sub> default gradient 46 → 40 mmHg.</p>
+<p class="src">Rate shown relative to O<sub>2</sub> at rest (A, T normal; P<sub>A</sub>O<sub>2</sub> 100, P<sub><span class="vd">v</span></sub>O<sub>2</sub> 40). CO<sub>2</sub> is about 24× more soluble than O<sub>2</sub> and slightly heavier, so D is about 20× higher (Cunningham 6e, Ch. 47; West, Respiratory Physiology). Dot density on each side tracks its partial pressure; molecules cross both ways and the difference is the net flow. CO<sub>2</sub> defaults: blood 46, alveolus 40 mmHg.</p>
 </div>
 </div>
 </main>
@@ -118,16 +118,20 @@ body{overflow:hidden}
 {
 const $=id=>document.getElementById(id);
 // name, relative solubility, MW, default P1, default P2
-const G={O2:["O₂",1,32,100,40],CO2:["CO₂",24,44,46,40]};
+const G={O2:["O₂",1,32,100,40],CO2:["CO₂",24,44,40,46]};
 const D=g=>G[g][1]/Math.sqrt(G[g][2]/32);
 const st={g:"O2",ar:100,th:1,p1:100,p2:40};
 const PRE=[["Normal",{}],["Exercise",{ar:150,p2:25}],["Emphysema",{ar:40}],["Pulmonary edema",{th:3}],["Fibrosis",{th:2.5,ar:70}],["Altitude",{p1:50,p2:28}],["Supplemental O₂",{p1:140}]];
 $("gas").innerHTML=Object.keys(G).map(k=>`<button type="button" data-g="${k}" aria-pressed="${k==="O2"}">${G[k][0]}</button>`).join("");
 $("chips").innerHTML=PRE.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${p[0]}</button>`).join("");
 const rel=()=>(st.ar/100)/st.th*D(st.g)/D("O2")*(st.p1-st.p2)/60;
-const svg=$("svg");let dots=[],last=0,raf=null;
+const svg=$("svg");let pop={L:[],R:[]},cross=[],last=0;
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const geom=()=>{const W=svg.clientWidth,H=svg.clientHeight;const wallW=Math.min(W*0.35,18*st.th+8);const mid=W/2;const h=Math.max(60,(H-80)*Math.min(1,st.ar/200));const top=(H-h)/2+10;return {W,H,x0:mid-wallW/2,x1:mid+wallW/2,top,h}};
+// resting populations: dot density on each side tracks that side's partial pressure
+const fill=()=>{const {W,H,x0,x1}=geom();if(!W)return;const nL=Math.round(st.p1*0.8),nR=Math.round(st.p2*0.8);
+const mk=(a,b)=>({x:a+Math.random()*(b-a),y:70+Math.random()*(H-80),vx:(Math.random()-.5)*40,vy:(Math.random()-.5)*40});
+while(pop.L.length<nL)pop.L.push(mk(8,x0-8));pop.L.length=nL;while(pop.R.length<nR)pop.R.push(mk(x1+8,W-8));pop.R.length=nR};
 const scene=()=>{const {W,H,x0,x1,top,h}=geom();if(!W)return "";
 let g=`<rect x="0" y="0" width="${x0}" height="${H}" style="fill:var(--sky)" opacity=".08"/><rect x="${x1}" y="0" width="${W-x1}" height="${H}" style="fill:var(--red)" opacity=".07"/>`;
 g+=`<rect x="${x0}" y="0" width="${x1-x0}" height="${H}" style="fill:var(--grey)" opacity=".85"/>`;
@@ -135,25 +139,32 @@ g+=`<rect x="${x0-1}" y="${top}" width="${x1-x0+2}" height="${h}" style="fill:va
 g+=`<text x="${x0/2}" y="28" text-anchor="middle">Alveolus</text><text x="${x0/2}" y="52" text-anchor="middle" class="sym" style="fill:var(--acc)">P₁ = ${st.p1}</text>`;
 g+=`<text x="${(x1+W)/2}" y="28" text-anchor="middle">Capillary blood</text><text x="${(x1+W)/2}" y="52" text-anchor="middle" class="sym" style="fill:var(--acc)">P₂ = ${st.p2}</text>`;
 g+=`<text x="${(x0+x1)/2}" y="${H-14}" text-anchor="middle" style="font-size:13px">T</text><text x="${(x0+x1)/2}" y="${top-8}" text-anchor="middle" style="font-size:13px;fill:var(--acc)">A</text>`;
-return g};
-const draw=()=>{const {W,H,x0,x1,top,h}=geom();if(!W)return;
+const net=rel();if(Math.abs(net)>0.005){const y=H-40,a=net>0;const xa=a?x0-70:x1+70,xb=a?x1+70:x0-70;
+g+=`<line x1="${xa}" x2="${xb}" y1="${y}" y2="${y}" style="stroke:var(--acc)" stroke-width="4" marker-end="url(#ah)"/><text x="${(x0+x1)/2}" y="${y-12}" text-anchor="middle" style="fill:var(--acc);font-size:14px">net flow</text>`}
+return `<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--acc)"/></marker></defs>`+g};
+const draw=()=>{const {W}=geom();if(!W)return;fill();
 let g=scene();
 const col=st.g==="O2"?"var(--acc)":"var(--amber)";
-for(const d of dots){g+=`<circle cx="${d.x.toFixed(1)}" cy="${d.y.toFixed(1)}" r="4" style="fill:${col}" opacity=".85"/>`}
+for(const d of pop.L.concat(pop.R))g+=`<circle cx="${d.x.toFixed(1)}" cy="${d.y.toFixed(1)}" r="4" style="fill:${col}" opacity=".55"/>`;
+for(const d of cross)g+=`<circle cx="${d.x.toFixed(1)}" cy="${d.y.toFixed(1)}" r="4.5" style="fill:${col}" stroke="#fff" stroke-width="1.5"/>`;
 svg.innerHTML=g};
-const step=t=>{const dt=Math.min(0.05,(t-last)/1000||0);last=t;const {W,x0,x1,top,h}=geom();
-if(W){const r=rel();const n=Math.abs(r)*dt*30;let k=Math.floor(n)+(Math.random()<n%1?1:0);
-const dir=r>=0?1:-1;
-while(k-->0&&dots.length<400)dots.push({x:dir>0?x0-4:x1+4,y:top+Math.random()*h,v:dir*(60+Math.random()*40)});
-const sp=1/st.th;
-dots.forEach(d=>{const inWall=d.x>x0&&d.x<x1;d.x+=d.v*dt*(inWall?sp*0.6:1)});
-dots=dots.filter(d=>d.x>-10&&d.x<W+10&&Math.abs(d.x-(d.v>0?x0:x1))<W*0.5);draw()}
-raf=requestAnimationFrame(step)};
+const step=t=>{const dt=Math.min(0.05,(t-last)/1000||0);last=t;const {W,H,x0,x1,top,h}=geom();
+if(W){fill();
+const walk=(arr,a,b)=>arr.forEach(d=>{d.vx+=(Math.random()-.5)*60*dt*10;d.vy+=(Math.random()-.5)*60*dt*10;d.vx=Math.max(-50,Math.min(50,d.vx));d.vy=Math.max(-50,Math.min(50,d.vy));d.x+=d.vx*dt;d.y+=d.vy*dt;
+if(d.x<a){d.x=a;d.vx=Math.abs(d.vx)}if(d.x>b){d.x=b;d.vx=-Math.abs(d.vx)}if(d.y<70){d.y=70;d.vy=Math.abs(d.vy)}if(d.y>H-10){d.y=H-10;d.vy=-Math.abs(d.vy)}});
+walk(pop.L,8,x0-8);walk(pop.R,x1+8,W-8);
+// one-way fluxes: each side sends molecules in proportion to its own partial pressure; the difference is the net flow
+const dr=D(st.g)/D("O2");const k=(st.ar/100)/st.th*Math.min(dr,2.5)*dt*0.35;// visual rate capped so CO₂ stays readable
+const spawn=(n,dir)=>{let c=Math.floor(n)+(Math.random()<n%1?1:0);while(c-->0&&cross.length<220)cross.push({x:dir>0?x0-6:x1+6,y:top+Math.random()*h,v:dir*70,end:dir>0?x1+40+Math.random()*120:x0-40-Math.random()*120})};
+spawn(k*st.p1,1);spawn(k*st.p2,-1);
+cross.forEach(d=>{const inWall=d.x>x0&&d.x<x1;d.x+=d.v*dt*(inWall?Math.sqrt(dr)/st.th:1)});
+cross=cross.filter(d=>d.v>0?d.x<d.end:d.x>d.end);draw()}
+requestAnimationFrame(step)};
 new ResizeObserver(draw).observe(svg);
 const render=()=>{const r=rel();
 $("aro").textContent=st.ar+"% normal";$("tho").textContent=st.th+"× normal";$("p1o").textContent=st.p1;$("p2o").textContent=st.p2;
-$("rate").textContent=(r).toFixed(r<10?2:1)+"×";$("rated").textContent=`relative to O₂ crossing a normal lung at rest`;
-$("bar").style.width=Math.min(100,Math.max(0,r)/2*100)+"%";
+$("rate").textContent=Math.abs(r).toFixed(Math.abs(r)<10?2:1)+"×";$("rated").textContent=(r>=0?"alveolus → blood":"blood → alveolus")+", relative to O₂ in a normal lung at rest";
+$("bar").style.width=Math.min(100,Math.abs(r)/2*100)+"%";
 $("at").textContent=((st.ar/100)/st.th).toFixed(2);$("dp").textContent=st.p1-st.p2;
 $("dd").textContent=(D(st.g)/D("O2")).toFixed(1)+"× O₂";$("ddd").textContent=st.g==="O2"?"reference gas":"why a 6 mmHg gradient is enough to clear CO₂";
 document.querySelectorAll("#gas button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.g===st.g)));
@@ -162,10 +173,10 @@ if(reduce)draw()};
 const ids=["ar","th","p1","p2"];
 const sync=()=>{ids.forEach(k=>$(k).value=st[k]);render()};
 ids.forEach(k=>$(k).addEventListener("input",e=>{st[k]=+e.target.value;st.pre=-1;render()}));
-$("gas").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.g=b.dataset.g;st.p1=G[st.g][3];st.p2=G[st.g][4];dots=[];st.pre=-1;sync()});
+$("gas").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.g=b.dataset.g;st.p1=G[st.g][3];st.p2=G[st.g][4];cross=[];st.pre=-1;sync()});
 $("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;Object.assign(st,{ar:100,th:1,p1:G[st.g][3],p2:G[st.g][4]});const p=PRE[+b.dataset.i][1];
 if(st.g==="CO2"){if(p.ar)st.ar=p.ar;if(p.th)st.th=p.th}else Object.assign(st,p);st.pre=+b.dataset.i;sync()});
-st.pre=0;sync();if(!reduce)raf=requestAnimationFrame(step);
+st.pre=0;sync();if(!reduce)requestAnimationFrame(step);
 }
 </script>
 
