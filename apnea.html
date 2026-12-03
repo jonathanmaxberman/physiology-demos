@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apnea and FRC</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE projected teaching tool, one screen | IDEA an oxygen tank gauge draining | PICTURE PAO2 falling with time for current settings vs room air and 100% O2, threshold at 60 mmHg | COLOUR deck blue current line, grey comparisons, red danger band | TYPE Barlow Condensed + Barlow | LAYOUT chart + presets | readouts + key | controls + equation */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1320);--ink:light-dark(#101820,#e9eef5);--mute:light-dark(#4f5b69,#a9b8ca);--line:light-dark(#d5dde7,#2a3850);--panel:light-dark(#f2f6fb,#131d2d);--acc:light-dark(#2a2ae0,#9a9aff);--accink:light-dark(#fff,#0c1320);--red:#d7263d;--sky:#1e9be0;--rose:#e05a74;--grey:light-dark(#7d8a99,#5d6b7c);--amber:#e0a030;--teal:#1f9e89}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+sub{font-size:.65em}
+.s{font:700 1em "Barlow Condensed",sans-serif;white-space:nowrap}
+.vd{position:relative;display:inline-block}.vd::before{content:"";position:absolute;left:50%;top:-.02em;width:.16em;height:.16em;border-radius:50%;background:currentColor;transform:translateX(-50%)}
+@media (min-width:1500px) and (min-height:850px){html{zoom:1.2}}
+@media (min-width:1800px) and (min-height:1000px){html{zoom:1.35}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:grid;gap:12px;padding:12px max(2vw,14px)}
+.top{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}
+.top h1{font-size:clamp(28px,3vw,40px)}
+.top p{margin:0;color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.col{display:flex;flex-direction:column;gap:10px}
+.fig{position:relative;min-height:300px;border-radius:12px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:600 15px Barlow,sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:4px;fill:var(--ink)}
+svg .sym{font:700 18px "Barlow Condensed",sans-serif}
+label{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+label output{white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:34px;accent-color:var(--acc);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button{font:500 15px Barlow,sans-serif;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 10px;cursor:pointer}
+button[aria-pressed=true],button.primary{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.num{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
+.num .sym{display:block;font:700 clamp(22px,2.1vw,28px)/1.15 "Barlow Condensed",sans-serif}
+.num b{display:block;font:700 clamp(26px,2.5vw,36px)/1 "Barlow Condensed",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.num .dec{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.num.wide{grid-column:1/-1}
+.key{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:baseline;font-size:15px}
+.key b{font:700 23px/1.1 "Barlow Condensed",sans-serif;color:var(--acc);white-space:nowrap}
+.keyh{font-size:21px;margin-bottom:4px}
+.eq{font:600 20px "Barlow Condensed",sans-serif;white-space:nowrap;overflow-x:auto}
+.src{font-size:12.5px;color:var(--mute);margin:4px 0 0}
+.msg{font-weight:600;margin:0}
+@media (min-width:1000px) and (min-height:600px){
+html,body{height:100%}
+body{overflow:hidden}
+.app{height:100%;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,.9fr);grid-template-rows:auto minmax(0,1fr)}
+.top{grid-column:1/-1}
+.col{min-height:0}
+.fig{flex:1;min-height:0}
+}
+</style>
+</head>
+<body>
+<style>
+.big b{font-size:clamp(44px,4.6vw,64px)!important}
+select{font:500 15px Barlow,sans-serif;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 8px;width:100%}
+</style>
+<main class="app">
+<header class="top">
+<h1>FRC is the oxygen tank between breaths</h1>
+<p>When breathing stops, O<sub>2</sub> consumption drains the gas left in the lungs. Preoxygenating fills the tank.</p>
+</header>
+
+<div class="col">
+<div class="fig" aria-label="Alveolar PO2 falling during apnea"><svg id="svg"></svg></div>
+<div class="panel">
+<div class="chips" id="chips"></div>
+</div>
+</div>
+
+<div class="col">
+<div class="nums">
+<div class="num wide big"><span class="sym">Time to P<sub>A</sub>O<sub>2</sub> 60 mmHg</span><b id="tt"></b><span class="dec">about where S<sub>a</sub>O<sub>2</sub> falls below 90%</span></div>
+<div class="num"><span class="sym">FRC</span><b id="frc"></b><span class="dec">mL of gas left in the lung</span></div>
+<div class="num"><span class="sym"><span class="vd">V</span>O<sub>2</sub></span><b id="vo2"></b><span class="dec">mL O<sub>2</sub>/min consumed</span></div>
+<div class="num"><span class="sym">P<sub>A</sub>O<sub>2</sub> start</span><b id="pa0"></b><span class="dec">mmHg when apnea begins</span></div>
+<div class="num"><span class="sym">O<sub>2</sub> usable</span><b id="store"></b><span class="dec">mL above the 60 mmHg line</span></div>
+</div>
+<div class="panel">
+<h2 class="keyh">Reading the symbols</h2>
+<div class="key">
+<b>FRC</b><span>functional residual capacity, gas left after a normal expiration</span>
+<b>F<sub>I</sub>O<sub>2</sub></b><span>fraction of O<sub>2</sub> inspired before apnea</span>
+<b><span class="vd">V</span>O<sub>2</sub></b><span>oxygen consumption per minute</span>
+<b>P<sub>A</sub>O<sub>2</sub></b><span>alveolar PO<sub>2</sub></span>
+</div>
+</div>
+</div>
+
+<div class="col">
+<div class="panel">
+<label for="sp"><span>Animal</span></label>
+<select id="sp"></select>
+<label for="fi" style="margin-top:8px"><span>F<sub>I</sub>O<sub>2</sub> before apnea</span><output id="fio"></output></label>
+<input id="fi" type="range" min="21" max="100" step="1" value="21">
+<label for="fm"><span>FRC</span><output id="fmo"></output></label>
+<input id="fm" type="range" min="40" max="120" step="5" value="100">
+<p class="hint">Anesthesia, recumbency, obesity, pregnancy and abdominal distension lower FRC.</p>
+<label for="vm" style="margin-top:6px"><span><span class="vd">V</span>O<sub>2</sub></span><output id="vmo"></output></label>
+<input id="vm" type="range" min="50" max="250" step="5" value="100">
+<p class="hint">Fever, sepsis, shivering and pregnancy raise O<sub>2</sub> use.</p>
+</div>
+<div class="panel">
+<div class="eq">t ≈ FRC × (F<sub>A</sub>O<sub>2,start</sub> − F<sub>A</sub>O<sub>2,60</sub>) / <span class="vd">V</span>O<sub>2</sub></div>
+<p class="src">Lung O<sub>2</sub> store only: it ignores O<sub>2</sub> held in blood and tissue and CO<sub>2</sub> rising during apnea, so real times differ. Sea level, P<sub>a</sub>CO<sub>2</sub> 40, R 0.8. FRC ≈ 45 mL/kg for animals (Cunningham 6e, Ch. 45); human 2.4 L. <span class="vd">V</span>O<sub>2</sub> values are approximate resting figures.</p>
+</div>
+</div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+// name, body mass kg, FRC mL, VO2 mL/min (approximate resting)
+const SP=[["Human, 70 kg",70,2400,250],["Dog, 20 kg",20,900,120],["Cat, 4 kg",4,180,28],["Horse, 500 kg",500,22500,1250]];
+const PRE=[["Room air",21,100,100],["Preoxygenated",100,100,100],["Anesthetized, recumbent",100,70,100],["Brachycephalic, obese",21,60,110],["Fever or sepsis",21,100,180]];
+const st={sp:1,fi:21,fm:100,vm:100};
+const PB=760,PH=47,CO2=40,R=0.8,CRIT=60;
+const pa0=fi=>fi/100*(PB-PH)-CO2/R;
+$("sp").innerHTML=SP.map((s,i)=>`<option value="${i}"${i===1?" selected":""}>${s[0]}</option>`).join("");
+$("chips").innerHTML=PRE.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${p[0]}</button>`).join("");
+const calc=(fi)=>{const s=SP[st.sp];const frc=s[2]*st.fm/100,vo2=s[3]*st.vm/100;const p0=pa0(fi);const store=frc*Math.max(0,p0-CRIT)/(PB-PH);return {frc,vo2,p0,store,t:store/vo2,slope:vo2*(PB-PH)/frc}};
+const svg=$("svg");
+const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+const ml=50,mr=20,mt=20,mb=40;
+const cur=calc(st.fi),ra=calc(21),ox=calc(100);
+const tmax=Math.max(2,Math.ceil(Math.max(ox.t,cur.t)*1.25));
+const X=t=>ml+(W-ml-mr)*t/tmax,Y=p=>mt+(H-mt-mb)*(1-Math.max(0,p)/700);
+let g="";
+for(const p of [0,100,200,300,400,500,600,700]){g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(p)}" y2="${Y(p)}" style="stroke:var(--line)"/><text x="${ml-6}" y="${Y(p)+5}" text-anchor="end" style="font-size:13px">${p}</text>`}
+const stepT=tmax>12?2:1;for(let t=0;t<=tmax;t+=stepT)g+=`<text x="${X(t)}" y="${H-mb+20}" text-anchor="middle" style="font-size:13px">${t}</text>`;
+g+=`<text x="${(ml+W)/2}" y="${H-6}" text-anchor="middle" style="font-size:13px;fill:var(--mute)">minutes of apnea</text><text x="${ml}" y="${mt-6}" style="font-size:13px;fill:var(--mute)">P<tspan baseline-shift="sub" font-size="10">A</tspan>O<tspan baseline-shift="sub" font-size="10">2</tspan> mmHg</text>`;
+g+=`<rect x="${ml}" y="${Y(CRIT)}" width="${W-ml-mr}" height="${Y(0)-Y(CRIT)}" style="fill:var(--red)" opacity=".1"/><line x1="${ml}" x2="${W-mr}" y1="${Y(CRIT)}" y2="${Y(CRIT)}" style="stroke:var(--red)" stroke-width="2" stroke-dasharray="6 4"/><text x="${(ml+W)/2-30}" y="${Y(CRIT)+18}" text-anchor="middle" style="fill:var(--red);font-size:13px">desaturation below 60 mmHg</text>`;
+const line=(c,col,w,dash,lab)=>{const tz=c.p0/c.slope;const t1=Math.min(tmax,tz);return `<line x1="${X(0)}" y1="${Y(c.p0)}" x2="${X(t1)}" y2="${Y(c.p0-c.slope*t1)}" style="stroke:${col}" stroke-width="${w}" ${dash?'stroke-dasharray="6 5"':""}/>`+(lab?`<text x="${X(0)+8}" y="${Y(c.p0)-8}" style="fill:${col};font-size:13px">${lab}</text>`:"")};
+if(st.fi!==21)g+=line(ra,"var(--grey)",2,true,"room air");
+if(st.fi!==100)g+=line(ox,"var(--grey)",2,true,"100% O₂");
+g+=line(cur,"var(--acc)",4,false,"");
+if(cur.t>0){g+=`<circle cx="${X(cur.t)}" cy="${Y(CRIT)}" r="9" style="fill:var(--acc)" stroke="#fff" stroke-width="3"/><text x="${X(cur.t)+12}" y="${Y(CRIT)-12}" style="fill:var(--acc)">${cur.t<1?Math.round(cur.t*60)+" s":cur.t.toFixed(1)+" min"}</text>`}
+svg.innerHTML=g;};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+const render=()=>{const c=calc(st.fi);
+$("fio").textContent=`${st.fi}%`;$("fmo").textContent=`${st.fm}% of normal`;$("vmo").textContent=`${st.vm}% of normal`;
+$("tt").textContent=c.t<=0?"already low":c.t<1?`${Math.round(c.t*60)} s`:`${c.t.toFixed(1)} min`;
+$("frc").textContent=Math.round(c.frc).toLocaleString("en-US");$("vo2").textContent=Math.round(c.vo2).toLocaleString("en-US");
+$("pa0").textContent=Math.round(c.p0);$("store").textContent=Math.round(c.store).toLocaleString("en-US");
+document.querySelectorAll("#chips button").forEach(b=>{const p=PRE[+b.dataset.i];b.setAttribute("aria-pressed",String(p[1]===st.fi&&p[2]===st.fm&&p[3]===st.vm))});
+draw();};
+const sync=()=>{$("fi").value=st.fi;$("fm").value=st.fm;$("vm").value=st.vm;render()};
+$("sp").addEventListener("change",e=>{st.sp=+e.target.value;render()});
+$("fi").addEventListener("input",e=>{st.fi=+e.target.value;render()});
+$("fm").addEventListener("input",e=>{st.fm=+e.target.value;render()});
+$("vm").addEventListener("input",e=>{st.vm=+e.target.value;render()});
+$("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const p=PRE[+b.dataset.i];st.fi=p[1];st.fm=p[2];st.vm=p[3];sync()});
+render();
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Airway Resistance</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE projected teaching tool, one screen | IDEA a bench test of tubes | PICTURE 1/r^4 curve with marker; two tubes drawn to scale | COLOUR deck blue curve, red marker, sky tube | TYPE Barlow Condensed + Barlow | LAYOUT curve + presets | readouts + key | sliders + equation */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1320);--ink:light-dark(#101820,#e9eef5);--mute:light-dark(#4f5b69,#a9b8ca);--line:light-dark(#d5dde7,#2a3850);--panel:light-dark(#f2f6fb,#131d2d);--acc:light-dark(#2a2ae0,#9a9aff);--accink:light-dark(#fff,#0c1320);--red:#d7263d;--sky:#1e9be0;--rose:#e05a74;--grey:light-dark(#7d8a99,#5d6b7c);--amber:#e0a030;--teal:#1f9e89}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+sub{font-size:.65em}
+.s{font:700 1em "Barlow Condensed",sans-serif;white-space:nowrap}
+.vd{position:relative;display:inline-block}.vd::before{content:"";position:absolute;left:50%;top:-.02em;width:.16em;height:.16em;border-radius:50%;background:currentColor;transform:translateX(-50%)}
+@media (min-width:1500px) and (min-height:850px){html{zoom:1.2}}
+@media (min-width:1800px) and (min-height:1000px){html{zoom:1.35}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:grid;gap:12px;padding:12px max(2vw,14px)}
+.top{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}
+.top h1{font-size:clamp(28px,3vw,40px)}
+.top p{margin:0;color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.col{display:flex;flex-direction:column;gap:10px}
+.fig{position:relative;min-height:300px;border-radius:12px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:600 15px Barlow,sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:4px;fill:var(--ink)}
+svg .sym{font:700 18px "Barlow Condensed",sans-serif}
+label{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+label output{white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:34px;accent-color:var(--acc);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button{font:500 15px Barlow,sans-serif;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 10px;cursor:pointer}
+button[aria-pressed=true],button.primary{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.num{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
+.num .sym{display:block;font:700 clamp(22px,2.1vw,28px)/1.15 "Barlow Condensed",sans-serif}
+.num b{display:block;font:700 clamp(26px,2.5vw,36px)/1 "Barlow Condensed",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.num .dec{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.num.wide{grid-column:1/-1}
+.key{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:baseline;font-size:15px}
+.key b{font:700 23px/1.1 "Barlow Condensed",sans-serif;color:var(--acc);white-space:nowrap}
+.keyh{font-size:21px;margin-bottom:4px}
+.eq{font:600 20px "Barlow Condensed",sans-serif;white-space:nowrap;overflow-x:auto}
+.src{font-size:12.5px;color:var(--mute);margin:4px 0 0}
+.msg{font-weight:600;margin:0}
+@media (min-width:1000px) and (min-height:600px){
+html,body{height:100%}
+body{overflow:hidden}
+.app{height:100%;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,.9fr);grid-template-rows:auto minmax(0,1fr)}
+.top{grid-column:1/-1}
+.col{min-height:0}
+.fig{flex:1;min-height:0}
+}
+</style>
+</head>
+<body>
+<main class="app">
+<header class="top">
+<h1>Halve the radius, multiply resistance by 16</h1>
+<p>Poiseuille's law for laminar flow through a tube: resistance rises with length and falls with the fourth power of radius.</p>
+</header>
+
+<div class="col">
+<div class="fig" aria-label="Resistance against radius, and the tube drawn to scale"><svg id="svg"></svg></div>
+<div class="panel">
+<div class="chips" id="chips"></div>
+</div>
+</div>
+
+<div class="col">
+<div class="nums">
+<div class="num wide"><span class="sym">R relative to start</span><b id="rel" style="font-size:clamp(40px,4vw,56px)"></b><span class="dec" id="reln"></span></div>
+<div class="num"><span class="sym">r</span><b id="rv"></b><span class="dec">internal radius (ID ÷ 2)</span></div>
+<div class="num"><span class="sym">L</span><b id="lv"></b><span class="dec">tube length</span></div>
+<div class="num"><span class="sym">ΔP</span><b id="dp"></b><span class="dec">× pressure needed for the same flow</span></div>
+<div class="num"><span class="sym">V<sub>tube</sub></span><b id="vol"></b><span class="dec">mL inside the tube; the part past the incisors is equipment dead space</span></div>
+</div>
+<div class="panel">
+<h2 class="keyh">Reading the symbols</h2>
+<div class="key">
+<b>R</b><span>airway resistance</span>
+<b>r</b><span>radius of the airway or tube</span>
+<b>L</b><span>length</span>
+<b>η</b><span>gas viscosity</span>
+<b>ΔP</b><span>driving pressure, = flow × R</span>
+</div>
+</div>
+</div>
+
+<div class="col">
+<div class="panel">
+<label for="d"><span>Internal diameter</span><output id="do"></output></label>
+<input id="d" type="range" min="1.5" max="30" step="0.5" value="8">
+<label for="l" style="margin-top:6px"><span>Length</span><output id="lo"></output></label>
+<input id="l" type="range" min="10" max="300" step="5" value="30">
+<button type="button" id="setref" style="margin-top:8px">Make this the new starting point</button>
+</div>
+<div class="panel">
+<div class="eq">R = 8ηL / πr<sup>4</sup></div>
+<div class="eq">R ∝ L / r<sup>4</sup></div>
+<p class="src">Laminar-flow approximation; real airway and tube flow is partly turbulent, which makes narrowing worse still. Tube volume = πr²L; the length beyond the incisors adds equipment dead space (see the dead space demo). Tube sizes are typical ranges.</p>
+</div>
+</div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const PRE=[["Cat ETT 3.5 mm",3.5,20],["Dog 20 kg ETT 8.5 mm",8.5,35],["Horse ETT 26 mm",26,110],["Half the radius",null,null,0.5],["Double the length",null,null,1,2],["Bronchospasm: radius −20%",null,null,0.8]];
+const st={d:8.5,l:35,refD:8.5,refL:35};
+const R=(d,l)=>l/(d/2)**4;
+$("chips").innerHTML=PRE.map((p,i)=>`<button type="button" data-i="${i}">${p[0]}</button>`).join("");
+const svg=$("svg");
+const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+const ml=58,mr=20,mt=20,tubeH=Math.min(130,H*0.3),pb=H-tubeH-40;
+const rel=R(st.d,st.l)/R(st.refD,st.refL);
+const rs=[st.refD/2*0.4,st.refD/2*1.2];const rmin=st.refD/2*0.4,rmax=Math.max(st.refD/2*1.25,st.d/2*1.05);
+const ymax=Math.max(20,rel*1.15);
+const X=r=>ml+(W-ml-mr)*(r-rmin)/(rmax-rmin),Y=v=>mt+(pb-mt)*(1-Math.min(v,ymax)/ymax);
+let g="";
+for(const v of [0,ymax/4,ymax/2,3*ymax/4,ymax].map(v=>Math.round(v))){g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)"/><text x="${ml-6}" y="${Y(v)+5}" text-anchor="end" style="font-size:13px">${v}×</text>`}
+let d="",pen=false;for(let i=0;i<=300;i++){const r=rmin+(rmax-rmin)*i/300;const v=(st.l/st.refL)*(st.refD/2/r)**4;if(v>ymax){pen=false;continue}d+=(pen?"L":"M")+X(r).toFixed(1)+","+Y(v).toFixed(1);pen=true}
+g+=`<path d="${d}" fill="none" style="stroke:var(--acc)" stroke-width="3"/>`;
+const rx=X(st.d/2),ry=Y(rel);g+=`<line x1="${rx}" x2="${rx}" y1="${pb}" y2="${ry}" style="stroke:var(--acc)" stroke-dasharray="4 4"/><circle cx="${rx}" cy="${ry}" r="9" style="fill:var(--red)" stroke="#fff" stroke-width="3"/>`;
+g+=`<text x="${Math.min(rx+14,W-150)}" y="${Math.max(ry-12,mt+14)}" style="fill:var(--red)">${rel<10?rel.toFixed(1):Math.round(rel)}× resistance</text>`;
+g+=`<circle cx="${X(st.refD/2)}" cy="${Y(st.l/st.refL)}" r="6" style="fill:var(--ink)"/><text x="${X(st.refD/2)+10}" y="${Y(st.l/st.refL)+20}" style="font-size:13px;fill:var(--mute)">start</text>`;
+g+=`<text x="${(ml+W)/2}" y="${pb+22}" text-anchor="middle" style="font-size:13px;fill:var(--mute)">radius →</text>`;
+// tube to scale (relative): height ∝ diameter, length ∝ L
+const maxD=Math.max(st.d,st.refD),k=(tubeH*0.38)/maxD,lenMax=Math.max(st.l,st.refL),kl=(W-ml-mr-80)/lenMax;
+const tube=(d,l,y,c,lab)=>`<rect x="${ml}" y="${y-d*k/2}" width="${l*kl}" height="${Math.max(2,d*k)}" rx="${Math.min(8,d*k/2)}" style="fill:${c}"/><text x="${ml+l*kl+8}" y="${y+5}" style="font-size:13px">${lab}</text>`;
+g+=tube(st.refD,st.refL,pb+34+tubeH*0.22,"var(--grey)","start")+tube(st.d,st.l,pb+34+tubeH*0.7,"var(--sky)","now");
+svg.innerHTML=g;};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+const render=()=>{const rel=R(st.d,st.l)/R(st.refD,st.refL);
+$("do").textContent=`${st.d.toFixed(1)} mm`;$("lo").textContent=`${st.l} cm`;
+$("rv").textContent=`${(st.d/2).toFixed(2)} mm`;$("lv").textContent=`${st.l} cm`;
+$("rel").textContent=`${rel<10?rel.toFixed(2):Math.round(rel)}×`;
+$("reln").textContent=`radius ${(st.d/st.refD).toFixed(2)}× and length ${(st.l/st.refL).toFixed(2)}× the starting tube`;
+$("dp").textContent=`${rel<10?rel.toFixed(2):Math.round(rel)}×`;
+$("vol").textContent=Math.round(Math.PI*(st.d/20)**2*st.l);
+draw();};
+const set=(d,l)=>{st.d=Math.round(d*2)/2;st.l=Math.round(l);$("d").value=st.d;$("l").value=st.l;render()};
+$("d").addEventListener("input",e=>{st.d=+e.target.value;render()});
+$("l").addEventListener("input",e=>{st.l=+e.target.value;render()});
+$("setref").addEventListener("click",()=>{st.refD=st.d;st.refL=st.l;render()});
+$("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const p=PRE[+b.dataset.i];
+if(p[1]){st.refD=p[1];st.refL=p[2];set(p[1],p[2])}else{st.d=st.refD*(p[3]||1);st.l=st.refL*(p[4]||1);$("d").value=st.d;$("l").value=st.l;render()}});
+render();
+}
+</script>
+
+</body>
+</html>
