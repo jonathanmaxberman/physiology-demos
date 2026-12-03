@@ -6,6 +6,7 @@ Single-file interactive demos for teaching veterinary physiology (Rowan Universi
 | --- | --- | --- |
 | Same air, less pressure: altitude, P_B, P_IO2, P_AO2 | `altitude.html` | Pulmonary 01, Overview |
 | The first part of every breath is wasted: V_E, V_A, V_D/V_T, PaCO2 | `deadspace.html` | Pulmonary 01, Overview |
+| Restrictive shrinks the lung, obstructive traps air: lung volumes and capacities | `lungvolumes.html` | Pulmonary 01, Overview |
 
 ## Hosting
 

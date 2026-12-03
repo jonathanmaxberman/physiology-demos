@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lung Volumes and Capacities</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday teaching tool, projected; third in the physiology-demos set
+   IDEA a spirometer chart recorder: the trace, with the volume bands it carves out
+   PICTURE a large spirogram (quiet breaths, maximal inspiration, forced expiration) with a stacked volume column and capacity brackets; a ghost normal trace
+   COLOUR white page; IRV teal, VT blue, ERV amber, RV grey hatched (not measurable by spirometry); sign brown accent shared with the set
+   TYPE Barlow Condensed + Barlow
+   LAYOUT laptop: picture left, table of volumes right; phone: title, picture, controls, table */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1320);--ink:light-dark(#101820,#e9eef5);--mute:light-dark(#566270,#9fb0c3);--line:light-dark(#d9e1ea,#253246);--panel:light-dark(#f3f7fb,#131d2d);--sign:#5b3a1e;--irv:#1f9e89;--vt:#2f80ed;--erv:#e0a030;--rv:light-dark(#8e99a6,#5d6b7c);--up:#c1121f;--dn:#7b2cbf}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+.s{font:700 1em "Barlow Condensed",sans-serif;white-space:nowrap}.s sub{font-size:.62em;vertical-align:-.28em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding:18px max(4vw,16px) 6px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+.top h1{font-size:clamp(30px,4vw,46px)}
+.top p{margin:0;color:var(--mute);max-width:62ch}
+.main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px;padding:10px max(4vw,16px) 16px}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;min-height:400px;border-radius:14px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:600 14px Barlow,sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:4px;fill:var(--ink)}
+svg .sym{font:700 17px "Barlow Condensed",sans-serif}
+.tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl thead th{font-size:14px;color:var(--mute);font-weight:600}
+.tbl td.k{font:700 22px/1 "Barlow Condensed",sans-serif}
+.tbl td.k small{display:block;font:500 12px Barlow,sans-serif;color:var(--mute);white-space:normal}
+.tbl tr.cap td.k{color:var(--sign)}
+.chg{font-weight:700}.chg.up{color:var(--up)}.chg.dn{color:var(--dn)}.chg.eq{color:var(--mute);font-weight:500}
+.side{display:grid;gap:12px;align-content:start}
+.badge{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.badge b{font:700 34px/1 "Barlow Condensed",sans-serif}
+.badge span{color:var(--mute);font-size:14px}
+.note{font-size:14px;color:var(--mute);margin:0}
+</style>
+<header class="top">
+<h1>Restrictive shrinks the lung, obstructive traps air</h1>
+<p>Slide from normal toward restrictive or obstructive disease. Spirometry can measure the coloured volumes; the hatched residual volume, and every capacity that contains it, needs an indirect method.</p>
+</header>
+<section class="main">
+<div class="fig" aria-label="Spirogram"><svg id="svg"></svg></div>
+<div class="side">
+<table class="tbl"><thead><tr><th>Symbol</th><th>Normal</th><th>Now</th><th>Change</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="badge"><span class="s" style="font-size:24px">FEV<sub>1</sub>/FVC</span><b id="fev"></b><span id="fevn"></span></div>
+<p class="note">Values are % of normal TLC so they apply to any species. The flow ratio comes from a simple one-compartment emptying model and is illustrative.</p>
+</div>
+</section>
+
+<style>
+.ctl{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;padding:0 max(4vw,16px) 20px}
+@media(max-width:860px){.ctl{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.box label{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.box label output{white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--sign);margin:0}
+.ends{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-top:-4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+button{font:500 16px Barlow,sans-serif;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 12px;cursor:pointer}
+button[aria-pressed=true]{background:var(--sign);color:#fff;border-color:var(--sign)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--vt);outline-offset:2px}
+.why h2{font-size:22px;margin-bottom:4px}
+.why p{margin:0}
+</style>
+<section class="ctl">
+<div class="box">
+<label for="d"><span>Disease</span><output id="dout"></output></label>
+<input id="d" type="range" min="-100" max="100" step="1" value="0" aria-describedby="dends">
+<div class="ends" id="dends"><span>← Obstructive</span><span>Normal</span><span>Restrictive →</span></div>
+<div class="chips" id="chips"></div>
+</div>
+<div class="box why"><h2 id="wh"></h2><p id="wp"></p></div>
+</section>
+
+<style>
+.foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;padding:6px max(4vw,16px) 30px}
+.foot h2{font-size:24px;margin-bottom:6px}
+.key{border-collapse:collapse;width:100%}
+.key td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.key .k{font:700 24px/1 "Barlow Condensed",sans-serif;width:3.2em;color:var(--sign);white-space:nowrap}
+.eq{font:600 22px "Barlow Condensed",sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:8px;overflow-x:auto;white-space:nowrap}
+.src{font-size:13px;color:var(--mute)}
+</style>
+<section class="foot">
+<div>
+<h2>Reading the symbols</h2>
+<table class="key"><tbody>
+<tr><td class="k">V<sub>T</sub></td><td>Tidal volume: one quiet breath</td></tr>
+<tr><td class="k">IRV</td><td>Inspiratory reserve volume: extra inhaled after a normal inspiration</td></tr>
+<tr><td class="k">ERV</td><td>Expiratory reserve volume: extra exhaled after a normal expiration</td></tr>
+<tr><td class="k">RV</td><td>Residual volume: left after the most forceful expiration</td></tr>
+<tr><td class="k">IC</td><td>Inspiratory capacity = V<sub>T</sub> + IRV</td></tr>
+<tr><td class="k">FRC</td><td>Functional residual capacity = ERV + RV</td></tr>
+<tr><td class="k">VC</td><td>Vital capacity = IRV + V<sub>T</sub> + ERV</td></tr>
+<tr><td class="k">TLC</td><td>Total lung capacity = VC + RV</td></tr>
+</tbody></table>
+</div>
+<div>
+<h2>How the numbers relate</h2>
+<div class="eq">TLC = IRV + V<sub>T</sub> + ERV + RV</div>
+<div class="eq">TLC = VC + RV = IC + FRC</div>
+<div class="eq">FEV<sub>1</sub>/FVC = 1 − e<sup>−1 s / τ</sup></div>
+<p class="src">Normal proportions are typical teaching values (RV ≈ 20%, FRC ≈ 40%, V<sub>T</sub> ≈ 8% of TLC). Disease shifts follow the directions on the lecture slides: restrictive lowers VC, TLC, RV and FRC; obstructive lowers VC and raises TLC, RV and FRC. Magnitudes are illustrative. τ is the lung's emptying time constant (resistance × compliance).</p>
+</div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const PRE=[["Severe obstructive",-100],["Moderate obstructive",-50],["Normal",0],["Moderate restrictive",50],["Severe restrictive",100]];
+const WHY={o:["Obstructive: air goes in, struggles to get out","Narrowed or collapsing airways (emphysema, chronic bronchitis, feline asthma, equine asthma) trap air at the end of expiration. RV and FRC rise, the chest sits hyperinflated, and slow emptying drops FEV1/FVC."],n:["Normal","Quiet breathing rides on FRC, the lung's reservoir between breaths and its only O2 source during apnea."],r:["Restrictive: the lung or chest wall won't expand","Stiff lungs (fibrosis), pleural effusion, an enlarged abdomen pressing on the diaphragm (ruminal bloat, obesity) or weak respiratory muscles shrink every volume. Flow ratio stays normal or high because recoil is strong."]};
+let d=0;
+const model=d=>{const r=Math.max(0,d)/100,o=Math.max(0,-d)/100;
+let TLC=100*(1-0.4*r)*(1+0.2*o),RV=20*(1-0.3*r)*(1+1.5*o),FRC=40*(1-0.35*r)*(1+0.6*o),VT=8.3*(1-0.25*r);
+const ERV=FRC-RV,IRV=TLC-FRC-VT;const tau=0.4*(1-0.25*r)+1.6*o;
+return {TLC,RV,FRC,VT,ERV,IRV,IC:VT+IRV,VC:IRV+VT+ERV,fev:1-Math.exp(-1/tau)}};
+const N=model(0);
+const ROWS=[["IRV","Inspiratory reserve volume"],["VT","Tidal volume"],["ERV","Expiratory reserve volume"],["RV","Residual volume *"],["IC","Inspiratory capacity",1],["FRC","Functional residual capacity *",1],["VC","Vital capacity",1],["TLC","Total lung capacity *",1]];
+const lab=k=>k==="VT"?"V<sub>T</sub>":k;
+$("chips").innerHTML=PRE.map((p,i)=>`<button type="button" data-v="${p[1]}" aria-pressed="false">${p[0]}</button>`).join("");
+const svg=$("svg");
+// trace in time units: quiet breaths, max insp, forced exp, recover, quiet
+const trace=(m,W0,W1,yv)=>{const pts=[];const T=13;const x=t=>W0+(W1-W0)*t/T;
+const base=m.FRC,top=m.FRC+m.VT;
+const add=(t,v)=>pts.push([x(t),yv(v)]);
+for(let t=0;t<=4;t+=0.05)add(t,base+m.VT*(0.5-0.5*Math.cos(2*Math.PI*t/1.333)));
+for(let t=0;t<=1.4;t+=0.05)add(4+t,base+(m.TLC-base)*(0.5-0.5*Math.cos(Math.PI*t/1.4)));
+const tau=-1/Math.log(1-m.fev);for(let t=0;t<=4;t+=0.05)add(5.4+t,m.RV+(m.TLC-m.RV)*Math.exp(-t/tau)*(1-t/4)+0*(t));
+for(let t=0;t<=1;t+=0.05)add(9.4+t,m.RV+(base-m.RV)*(0.5-0.5*Math.cos(Math.PI*t)));
+for(let t=0;t<=2.6;t+=0.05)add(10.4+t,base+m.VT*(0.5-0.5*Math.cos(2*Math.PI*t/1.333)));
+return pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+","+p[1].toFixed(1)).join("")};
+const draw=()=>{
+const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const m=model(d);
+const narrow=W<560,ml=narrow?30:40,mt=18,mb=24,colW=narrow?38:54,brW=narrow?64:150;
+const cx=W-brW-colW,W1=cx-16,yv=v=>mt+(H-mt-mb)*(1-v/130);
+let g=`<defs><pattern id="hat" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" style="fill:var(--rv)"/><line x1="0" y1="0" x2="0" y2="8" stroke="#fff" stroke-opacity=".45" stroke-width="3"/></pattern></defs>`;
+for(const v of [0,25,50,75,100,125]){g+=`<line x1="${ml}" x2="${W1}" y1="${yv(v)}" y2="${yv(v)}" style="stroke:var(--line)"/>`;if(!narrow||v%50===0)g+=`<text x="${ml-6}" y="${yv(v)+5}" text-anchor="end" style="font-size:12px">${v}</text>`}
+g+=`<text x="${ml}" y="${mt+12}" style="font-size:12px">% normal TLC</text>`;
+const band=(a,b,c,f)=>`<rect x="${ml}" y="${yv(b)}" width="${W1-ml}" height="${yv(a)-yv(b)}" style="fill:${c}" opacity="${f}"/>`;
+g+=band(0,m.RV,"url(#hat)",.35)+band(m.RV,m.FRC,"var(--erv)",.12)+band(m.FRC,m.FRC+m.VT,"var(--vt)",.12)+band(m.FRC+m.VT,m.TLC,"var(--irv)",.1);
+if(d!==0)g+=`<path d="${trace(N,ml,W1,yv)}" fill="none" style="stroke:var(--mute)" stroke-width="2" stroke-dasharray="5 5"/>`;
+g+=`<path d="${trace(m,ml,W1,yv)}" fill="none" style="stroke:var(--ink)" stroke-width="3" stroke-linejoin="round"/>`;
+// stacked column
+const seg=(a,b,c,t)=>{const h=yv(a)-yv(b);return `<rect x="${cx}" y="${yv(b)}" width="${colW}" height="${h}" style="fill:${c}"/>`+(h>18?`<text class="sym" x="${cx+colW/2}" y="${(yv(a)+yv(b))/2+6}" text-anchor="middle" style="fill:#fff;stroke:none">${t}</text>`:"")};
+g+=seg(0,m.RV,"url(#hat)","RV")+seg(m.RV,m.FRC,"var(--erv)","ERV")+seg(m.FRC,m.FRC+m.VT,"var(--vt)","")+seg(m.FRC+m.VT,m.TLC,"var(--irv)","IRV");
+g+=`<text class="sym" x="${cx-6}" y="${yv(m.FRC+m.VT/2)+6}" text-anchor="end">V<tspan baseline-shift="sub" font-size="11">T</tspan></text>`;
+// capacity brackets
+const br=(a,b,i,t)=>{const x=cx+colW+8+i*(narrow?18:36);return `<path d="M${x},${yv(b)+2}h5V${yv(a)-2}h-5" fill="none" style="stroke:var(--sign)" stroke-width="2"/>`+(narrow?"":`<text class="sym" x="${x+9}" y="${(yv(a)+yv(b))/2+6}" style="fill:var(--sign)">${t}</text>`)};
+g+=br(m.FRC,m.TLC,0,"IC")+br(0,m.FRC,0,"FRC")+br(m.RV,m.TLC,1,"VC")+br(0,m.TLC,2,"TLC");
+if(!narrow){g+=`<text x="${ml+(W1-ml)*4.6/13}" y="${yv(m.TLC)-8}" text-anchor="middle">max inspiration</text><text x="${ml+(W1-ml)*7.6/13}" y="${yv(m.RV)+20}" text-anchor="middle">forced expiration</text>`}
+if(d!==0&&!narrow)g+=`<text x="${ml+8}" y="${H-8}" style="fill:var(--mute)">dashed: normal</text>`;
+svg.innerHTML=g;};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+const render=()=>{
+const m=model(d);
+$("dout").textContent=d===0?"Normal":`${Math.abs(d)}% ${d<0?"obstructive":"restrictive"}`;
+$("rows").innerHTML=ROWS.map(([k,name,cap])=>{const a=N[k],b=m[k],c=b-a;const cls=Math.abs(c)<0.5?"eq":c>0?"up":"dn";return `<tr class="${cap?"cap":""}"><td class="k">${lab(k)}<small>${name}</small></td><td>${a.toFixed(0)}</td><td>${b.toFixed(0)}</td><td class="chg ${cls}">${cls==="eq"?"–":(c>0?"▲ ":"▼ ")+Math.abs(c).toFixed(0)}</td></tr>`}).join("")+`<tr><td colspan="4" style="text-align:left;font-size:13px;color:var(--mute);white-space:normal">* contains RV: not measurable by spirometry (needs gas dilution or plethysmography)</td></tr>`;
+$("fev").textContent=`${Math.round(m.fev*100)}%`;$("fevn").textContent=m.fev<0.7?"reduced: airflow obstruction":"normal";
+const w=d<-5?WHY.o:d>5?WHY.r:WHY.n;$("wh").textContent=w[0];$("wp").textContent=w[1];
+document.querySelectorAll("#chips button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.v===d)));
+draw();};
+$("d").addEventListener("input",e=>{d=+e.target.value;render()});
+$("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;d=+b.dataset.v;$("d").value=d;render()});
+render();
+}
+</script>
+</body>
+</html>
