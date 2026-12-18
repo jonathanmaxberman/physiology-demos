@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulmonary vocabulary crossword</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --paper:#f7f4ec; --line:#1a1a1a; --muted:#6b6760;
+    --accent:#b5472d; --cell:#ffffff; --cur:#ffe08a; --word:#fff3cf;
+    --good:#cfe6cf; --bad:#f3c9c2;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --sans:"Avenir Next","Segoe UI",Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans)}
+  body{padding:24px;max-width:1100px;margin:0 auto}
+  header{display:flex;align-items:baseline;gap:16px;border-bottom:3px double var(--line);padding-bottom:10px;margin-bottom:18px;flex-wrap:wrap}
+  h1{font-family:var(--serif);font-weight:700;font-size:30px;margin:0;letter-spacing:-.5px}
+  .meta{color:var(--muted);font-size:13px;flex:1}
+  .meta b{color:var(--ink);font-weight:600}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;align-items:center}
+  button,label.file{font-family:var(--sans);font-size:13px;border:1.5px solid var(--line);
+    background:var(--paper);color:var(--ink);padding:7px 13px;border-radius:2px;cursor:pointer;transition:.12s}
+  button:hover,label.file:hover{background:var(--ink);color:var(--paper)}
+  button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  input[type=file]{display:none}
+  .layout{display:flex;gap:30px;align-items:flex-start;flex-wrap:wrap}
+  .gridwrap{flex:0 0 auto;max-width:100%;overflow-x:auto}
+  .back{font-size:13px;color:var(--muted);text-decoration:none;display:inline-block;margin-bottom:8px}
+  .back:hover{color:var(--accent)}
+  table.grid{border-collapse:collapse;border:2.5px solid var(--line);background:var(--line)}
+  table.grid td{width:var(--cs,34px);height:var(--cs,34px);border:1px solid #bdb8ac;position:relative;padding:0;
+    text-align:center;vertical-align:middle;background:var(--cell)}
+  table.grid td.black{background:var(--ink)}
+  td .num{position:absolute;top:1px;left:2px;font-size:max(7px,calc(var(--cs,34px)*0.27));line-height:1;color:var(--muted);font-family:var(--sans)}
+  td input{width:100%;height:100%;border:0;background:transparent;text-align:center;
+    font-family:var(--serif);font-size:calc(var(--cs,34px)*0.58);font-weight:600;text-transform:uppercase;color:var(--ink);padding:0;outline:none;cursor:pointer;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  td.cur input{background:var(--cur)}
+  td.word input{background:var(--word)}
+  td.good input{background:var(--good)}
+  td.bad input{background:var(--bad)}
+  .clues{flex:1 1 300px;display:flex;gap:28px;min-width:280px}
+  .cluecol{flex:1}
+  .cluecol h2{font-family:var(--serif);font-size:16px;border-bottom:1.5px solid var(--line);padding-bottom:3px;margin:0 0 8px}
+  ol.cluelist{list-style:none;margin:0;padding:0;font-size:13.5px;line-height:1.35;max-height:560px;overflow-y:auto}
+  ol.cluelist li{padding:3px 6px;cursor:pointer;border-radius:2px;display:flex;gap:7px}
+  ol.cluelist li:hover{background:#ece7da}
+  ol.cluelist li.active{background:var(--word)}
+  ol.cluelist li b{min-width:18px;text-align:right;font-variant-numeric:tabular-nums}
+  .prompt{font-family:var(--serif);font-size:15px;background:#ece7da;border-left:3px solid var(--accent);
+    padding:8px 12px;margin-bottom:12px;min-height:20px}
+  .empty{color:var(--muted);font-style:italic;padding:40px 0}
+  @media print{
+    .bar,.prompt,input[type=file]{display:none}
+    body{background:#fff;color:#000}
+    td input{background:#fff!important}
+    table.grid td{border:1px solid #000}
+    .layout{display:block}
+    .clues{margin-top:18px}
+  }
+</style>
+</head>
+<body>
+<a class="back" href="index.html">← Physiology demos</a>
+<header>
+  <h1 id="title">Crossword</h1>
+  <div class="meta" id="meta"></div>
+</header>
+
+<div class="bar">
+  <button id="btnDir" class="on">Toggle dir (Tab)</button>
+  <button id="btnCheck">Check</button>
+  <button id="btnReveal">Reveal cell</button>
+  <button id="btnRevealAll">Reveal all</button>
+  <button id="btnClear">Clear</button>
+  <button id="btnPrint">Print</button>
+</div>
+
+<div class="prompt" id="prompt"></div>
+
+<div class="layout" id="layout">
+  <div class="empty">Loading…</div>
+</div>
+
+<script>
+"use strict";
+
+// ---- .puz parser (byte-validated against puzpy reference) -------------------
+function parsePuz(bytes){
+  const d = new Uint8Array(bytes);
+  const dv = new DataView(bytes);
+  const W = d[0x2C], H = d[0x2D];
+  const nClues = dv.getUint16(0x2E, true);
+  const dec = new TextDecoder("iso-8859-1");
+  const solBytes = d.slice(0x34, 0x34 + W*H);
+  const solution = dec.decode(solBytes);
+  let off = 0x34 + 2*W*H;             // skip solution + player state
+  const rest = dec.decode(d.slice(off));
+  const parts = rest.split("\0");
+  const title = parts[0]||"", author = parts[1]||"", copyright = parts[2]||"";
+  const clues = parts.slice(3, 3+nClues);
+  return {W,H,solution,title,author,copyright,clues};
+}
+
+// ---- model: numbering + clue assignment (matches verified Python) -----------
+function buildModel(p){
+  const {W,H,solution,clues} = p;
+  const cell = (r,c)=>solution[r*W+c];
+  const black = (r,c)=> r<0||c<0||r>=H||c>=W || cell(r,c)===".";
+  const num = Array.from({length:H},()=>Array(W).fill(0));
+  const acrossSlots=[], downSlots=[];
+  let n=0, ci=0;
+  const acrossClue={}, downClue={};
+  for(let r=0;r<H;r++)for(let c=0;c<W;c++){
+    if(black(r,c)) continue;
+    const startD = black(r-1,c) && !black(r+1,c);
+    const startA = black(r,c-1) && !black(r,c+1);
+    if(startD||startA){ n++; num[r][c]=n; }
+    if(startA){
+      const cells=[]; let cc=c;
+      while(!black(r,cc)){cells.push([r,cc]);cc++;}
+      acrossSlots.push({num:n,cells}); acrossClue[n]=clues[ci++]||"";
+    }
+    if(startD){
+      const cells=[]; let rr=r;
+      while(!black(rr,c)){cells.push([rr,c]);rr++;}
+      downSlots.push({num:n,cells}); downClue[n]=clues[ci++]||"";
+    }
+  }
+  return {W,H,black,cell,num,acrossSlots,downSlots,acrossClue,downClue};
+}
+
+// ---- state ------------------------------------------------------------------
+let P=null, M=null, dir="A", cur=[0,0];
+const inputs={};   // "r,c" -> input element
+const tds={};      // "r,c" -> td element
+
+function slotAt(r,c,d){
+  const list = d==="A"?M.acrossSlots:M.downSlots;
+  return list.find(s=>s.cells.some(([rr,cc])=>rr===r&&cc===c));
+}
+function firstWhite(){
+  for(let r=0;r<M.H;r++)for(let c=0;c<M.W;c++) if(!M.black(r,c)) return [r,c];
+  return [0,0];
+}
+
+function render(){
+  const lay=document.getElementById("layout");
+  lay.innerHTML="";
+  // grid
+  const gw=document.createElement("div"); gw.className="gridwrap";
+  const tbl=document.createElement("table"); tbl.className="grid";
+  for(let r=0;r<M.H;r++){
+    const tr=document.createElement("tr");
+    for(let c=0;c<M.W;c++){
+      const td=document.createElement("td");
+      if(M.black(r,c)){ td.className="black"; }
+      else{
+        tds[r+","+c]=td;
+        if(M.num[r][c]){const s=document.createElement("span");s.className="num";s.textContent=M.num[r][c];td.appendChild(s);}
+        const inp=document.createElement("input");
+        inp.maxLength=1; inp.dataset.r=r; inp.dataset.c=c;
+        inp.setAttribute("inputmode","text");
+        inp.setAttribute("autocapitalize","characters");
+        inp.setAttribute("autocomplete","off");
+        inp.setAttribute("autocorrect","off");
+        inp.addEventListener("focus",()=>{cur=[r,c];paint();});
+        inp.addEventListener("mousedown",()=>{ if(cur[0]===r&&cur[1]===c) toggleDir(); });
+        inp.addEventListener("keydown",onKey);
+        inp.addEventListener("input",onInput);
+        inputs[r+","+c]=inp; td.appendChild(inp);
+      }
+      tr.appendChild(td);
+    }
+    tbl.appendChild(tr);
+  }
+  gw.appendChild(tbl); lay.appendChild(gw);
+  // clues
+  const cl=document.createElement("div"); cl.className="clues";
+  cl.appendChild(clueCol("Across", M.acrossSlots, M.acrossClue, "A"));
+  cl.appendChild(clueCol("Down", M.downSlots, M.downClue, "D"));
+  lay.appendChild(cl);
+  cur=firstWhite(); focusCur(); paint();
+}
+
+function clueCol(name, slots, clueMap, d){
+  const col=document.createElement("div"); col.className="cluecol";
+  const h=document.createElement("h2"); h.textContent=name; col.appendChild(h);
+  const ol=document.createElement("ol"); ol.className="cluelist";
+  slots.forEach(s=>{
+    const li=document.createElement("li"); li.dataset.num=s.num; li.dataset.dir=d;
+    const b=document.createElement("b"); b.textContent=s.num;
+    const t=document.createElement("span"); t.textContent=clueMap[s.num]||"";
+    li.appendChild(b); li.appendChild(t);
+    li.addEventListener("click",()=>{dir=d;cur=s.cells[0].slice();focusCur();paint();});
+    ol.appendChild(li);
+  });
+  col.appendChild(ol); return col;
+}
+
+function toggleDir(){ dir = dir==="A"?"D":"A"; paint(); }
+function focusCur(){ const i=inputs[cur[0]+","+cur[1]]; if(i) i.focus(); }
+
+function paint(){
+  Object.values(tds).forEach(td=>td.classList.remove("cur","word"));
+  document.querySelectorAll("ol.cluelist li").forEach(li=>li.classList.remove("active"));
+  const s=slotAt(cur[0],cur[1],dir);
+  if(s){
+    s.cells.forEach(([r,c])=>tds[r+","+c]&&tds[r+","+c].classList.add("word"));
+    const li=document.querySelector(`li[data-num="${s.num}"][data-dir="${dir}"]`);
+    if(li){li.classList.add("active");
+      const list=li.parentElement;
+      if(list.scrollHeight>list.clientHeight){
+        const lt=li.offsetTop-list.offsetTop, lb=lt+li.offsetHeight;
+        if(lt<list.scrollTop) list.scrollTop=lt;
+        else if(lb>list.scrollTop+list.clientHeight) list.scrollTop=lb-list.clientHeight;
+      }
+      document.getElementById("prompt").textContent=`${s.num} ${dir==="A"?"Across":"Down"}: ${(dir==="A"?M.acrossClue:M.downClue)[s.num]||""}`;}
+  }
+  const ct=tds[cur[0]+","+cur[1]]; if(ct) ct.classList.add("cur");
+}
+
+function step(dr,dc){
+  let r=cur[0]+dr, c=cur[1]+dc;
+  while(r>=0&&c>=0&&r<M.H&&c<M.W&&M.black(r,c)){r+=dr;c+=dc;}
+  if(r>=0&&c>=0&&r<M.H&&c<M.W){cur=[r,c];focusCur();paint();}
+}
+function advance(){ dir==="A"?step(0,1):step(1,0); }
+function retreat(){ dir==="A"?step(0,-1):step(-1,0); }
+
+function onInput(e){
+  // Strip non-letters, uppercase, and keep the LAST character typed.
+  // (On mobile, replacing a selected letter can briefly yield two chars.)
+  let v=e.target.value.toUpperCase().replace(/[^A-Z]/g,"");
+  if(v.length>1) v=v.slice(-1);
+  e.target.value=v;
+  const td=tds[cur[0]+","+cur[1]]; if(td) td.classList.remove("good","bad");
+  if(v) advance();
+}
+function onKey(e){
+  const k=e.key;
+  if(k==="Tab"){e.preventDefault();toggleDir();return;}
+  if(k==="ArrowRight"){e.preventDefault();dir="A";step(0,1);return;}
+  if(k==="ArrowLeft"){e.preventDefault();dir="A";step(0,-1);return;}
+  if(k==="ArrowDown"){e.preventDefault();dir="D";step(1,0);return;}
+  if(k==="ArrowUp"){e.preventDefault();dir="D";step(-1,0);return;}
+  // A single letter key always overwrites: clear first so the new letter lands
+  // even when the cell was full (avoids needing select(), which pops the
+  // mobile selection toolbar).
+  if(k.length===1 && /[a-zA-Z]/.test(k)){ e.target.value=""; }
+  if(k==="Backspace"){
+    if(!e.target.value){e.preventDefault();retreat();
+      const i=inputs[cur[0]+","+cur[1]];if(i){i.value="";tds[cur[0]+","+cur[1]].classList.remove("good","bad");}}
+    else{tds[cur[0]+","+cur[1]].classList.remove("good","bad");}
+  }
+}
+
+function check(){
+  let allFilled=true, allRight=true;
+  Object.entries(inputs).forEach(([k,inp])=>{
+    const [r,c]=k.split(",").map(Number);
+    const sol=M.cell(r,c), td=tds[k];
+    td.classList.remove("good","bad");
+    if(!inp.value){allFilled=false;return;}
+    if(inp.value===sol) td.classList.add("good");
+    else {td.classList.add("bad");allRight=false;}
+  });
+  document.getElementById("prompt").textContent =
+    allFilled&&allRight ? "Solved — every answer correct." :
+    allRight ? "No mistakes so far." : "Some answers are wrong (shown in red).";
+}
+function revealCell(){
+  const i=inputs[cur[0]+","+cur[1]]; if(!i)return;
+  i.value=M.cell(cur[0],cur[1]); tds[cur[0]+","+cur[1]].classList.add("good");
+}
+function revealAll(){ Object.entries(inputs).forEach(([k,i])=>{const[r,c]=k.split(",").map(Number);i.value=M.cell(r,c);tds[k].classList.add("good");}); }
+function clearAll(){ Object.entries(inputs).forEach(([k,i])=>{i.value="";tds[k].classList.remove("good","bad");}); }
+
+function sizeCells(){
+  if(!M) return;
+  const avail=Math.min(document.body.clientWidth,1100)-48;
+  const cs=Math.max(16,Math.min(34,Math.floor(avail/M.W)));
+  document.documentElement.style.setProperty("--cs",cs+"px");
+}
+function load(p){
+  P=p; M=buildModel(p);
+  document.getElementById("title").textContent=p.title||"Crossword";
+  document.getElementById("meta").innerHTML =
+    (p.author?`<b>${p.author}</b> `:"")+(p.copyright||"")+` · ${p.W}×${p.H}`;
+  Object.keys(inputs).forEach(k=>delete inputs[k]);
+  Object.keys(tds).forEach(k=>delete tds[k]);
+  sizeCells(); render();
+}
+
+// ---- embedded puzzle ----------------------------------------------------------
+const PUZ_B64="6F5BQ1JPU1MmRE9XTgAD2krl/YGbiXV0MS4zAAAAAAAAAAAAAAAAAAAAAAAnJ1oAAQAAAEcuLi4uLi4uLkNBUk9USUQuLi4uLi4uLi4uLi4uLi4uSEFMREFORUkuLi5DLi4uLkguLi4uLkUuLi5BLi4uLi5TLi4uLi4uLkMuLi4uLkxBUExBQ0UuLk8uRi4uREFWRU5QT1JULi5ILi4uLkhFUklORy5NLkwuLi5SLi4uLlIuTy5QLkQuLi5OLkUuLi5VLk0uLi4uLkQuLi5BLlMuLi5CLi4uTklUUk9VUy4uLi5FLlMuLlBORVVNT0NZVEUuSS5DLi5FLi5PLi5ELk8uQS5SLkNBUkJBTUlOTy5ULkMuLi4uLk0uTi5SLi5ELi5YLi5ZLkEuTS5SLi4uLi4uLkQuLi4uLk8uLi4uLkkuVC5PLkhFTlJZLi5TLkwuRS5JTlRSQVBMRVVSQUwuLkNPTkpVR0FURS5QLi5NLi5ILi5QLkwuTi5OLi4uLi4uLkEuTi4uLkkuLi4uLi4uUi5ILllBSy5FVVBORUEuLi5HLi4uVElEQUwuRy4uQUxUSVRVREUuUy5BLi4uLi5NLi5FLk4uUi4uLi4uLi5BLi4uSS4uLkkuLkEuLi4uVC5HLi4uLi5PLi5BLlRIRVJNT1JFR1VMQVRJT04uLkEuLkNITE9SSURFLi5PLi5HLi4uLk8uQy4uLi4uLi5ULi4uVC5UT1JSLkguQS4uVC4uLi5YLi5MLi4uLkkuTy5CSUNBUkJPTkFURS4uLlkuLlkuTS5DSUxJQVNJR01PSUQuLlMuSS4uLk8uLi5OLi4uTi4uLi4uLlAuSS4uVS4uLi5NLi5CLi5JLi4uTC4uLk0uLi4uLi4uUy4uLi4uLk4uTi4uTS4uLi5FLi5JLi5OLlAuLkNPTVBMSUFOQ0UuSS5QLi4uLkUuQS4uLi4uLi5ULi5OLi5ULkwuLi4uLkUuLi4uLi4uTi5FLlBBUkFCUk9OQ0hJLi5SLi4uLi5FLkEuLi5BUE5FVVNUSUMuLi5SLi5ULi4uLi4uLi4uLkhZUEVSQkFSSUMuLi4uLlMuLi4uLi4uQS5GLkhFTU9HTE9CSU4uLkUuLi4uLi5ELkUuUC4uU0FUVVJBVElPTi5VLi5MLi4uLi4uLi4uLk1PTk9YSURFLk4uTi5SLlQuLi4uLi4uRS5TLi5FLi4uUC4uLlQuLkUuLi4uLi5QLlRIRUJFU0lBTi5SLi4uTS5JLi5DLkIuTi4uLlUuLi4uLi5HLi5FLkEuVS5TLk8uQS5FLlNQSVJPTUVURVIuRS5ILkIuLlVOTE9BRElORy4uTS5QLk5BUkVTLi4uQS5OLi5BLk8uVS5ZLkUuLi4uLi5VLi5ELi4uTy5JLi4uQy5JLi5FLi4uLi5TLk4uTS5QLlIuLi5QLi5HLi5FLi4uTi5SLi4uTy5TLlBMRVVSQS5JLkMuTy5PLkMuLi5IWVBFUlBORUEuSS5BLkcuUy5ULi5BLi4uLi5TLkguVC5WLlUuLi5PLi4uLi5DLi4uQS5UVVJCSU5BVEVTLkguLi4uLkkuSC5FLkwuLi5TLi4uSC5FLi4uLi5JLkEuUy5OLi5ULlkuLi4uLk8uTy5OLk8uLi5QLi4uWS4uLi4uLi5PLkQuLi5DLi5JLlAuLi4uLkwuUi5ULlMuQy5ILk0uUC4uLi4uUEFOVElORy5FLi5OLkUuQ09PUEVSQVRJVklUWS5BQ0lET1NJUy4uLi4uLkUuLi4uLi4uLlIuLi4uLi4uWC5MLlMuQS5ULlMuWC4uLi4uLi4uUE5FVU1PVEFYSUMuLi4uLi4uLi5BLi4uTi5FLk0uRU1QSFlTRU1BLlQuLi4uLi4uLkFOSFlEUkFTRS5ULi4uTy4uLkEuTS4uLi4uLi4uLi4uLi4uLi4uLlAuLi4uLi4uLkZJQ0suUy4uLlQuSS4uLi4uLkRFQ09NUFJFU1NJT04uLi4uLi4uLi5PLi4uSUZSQUNUQUwuLi4uLi4uLi4uLi4uLi4uLkkuU1VSRkFDVEFOVC4uUy4uLkguLi4uLi4uLi4uLi4uLlRSQUNIRUEuLi4uLi4uLi4uLi4uLi0uLi4uLi4uLi0tLS0tLS0uLi4uLi4uLi4uLi4uLi4uLS0tLS0tLS0uLi4tLi4uLi0uLi4uLi0uLi4tLi4uLi4tLi4uLi4uLi0uLi4uLi0tLS0tLS0uLi0uLS4uLS0tLS0tLS0tLi4tLi4uLi0tLS0tLS4tLi0uLi4tLi4uLi0uLS4tLi0uLi4tLi0uLi4tLi0uLi4uLi0uLi4tLi0uLi4tLi4uLS0tLS0tLS4uLi4tLi0uLi0tLS0tLS0tLS0uLS4tLi4tLi4tLi4tLi0uLS4tLi0tLS0tLS0tLS4tLi0uLi4uLi0uLS4tLi4tLi4tLi4tLi0uLS4tLi4uLi4uLi0uLi4uLi0uLi4uLi0uLS4tLi0tLS0tLi4tLi0uLS4tLS0tLS0tLS0tLS0uLi0tLS0tLS0tLS4tLi4tLi4tLi4tLi0uLS4tLi4uLi4uLi0uLS4uLi0uLi4uLi4uLS4tLi0tLS4tLS0tLS0uLi4tLi4uLS0tLS0uLS4uLS0tLS0tLS0uLS4tLi4uLi4tLi4tLi0uLS4uLi4uLi4tLi4uLS4uLi0uLi0uLi4uLS4tLi4uLi4tLi4tLi0tLS0tLS0tLS0tLS0tLS0uLi0uLi0tLS0tLS0tLi4tLi4tLi4uLi0uLS4uLi4uLi4tLi4uLS4tLS0tLi0uLS4uLS4uLi4tLi4tLi4uLi0uLS4tLS0tLS0tLS0tLS4uLi0uLi0uLS4tLS0tLS0tLS0tLS0uLi0uLS4uLi0uLi4tLi4uLS4uLi4uLi0uLS4uLS4uLi4tLi4tLi4tLi4uLS4uLi0uLi4uLi4uLS4uLi4uLi0uLS4uLS4uLi4tLi4tLi4tLi0uLi0tLS0tLS0tLS0uLS4tLi4uLi0uLS4uLi4uLi4tLi4tLi4tLi0uLi4uLi0uLi4uLi4uLS4tLi0tLS0tLS0tLS0tLi4tLi4uLi4tLi0uLi4tLS0tLS0tLS0uLi4tLi4tLi4uLi4uLi4uLi0tLS0tLS0tLS0uLi4uLi0uLi4uLi4uLS4tLi0tLS0tLS0tLS0uLi0uLi4uLi4tLi0uLS4uLS0tLS0tLS0tLS4tLi4tLi4uLi4uLi4uLi0tLS0tLS0tLi0uLS4tLi0uLi4uLi4uLS4tLi4tLi4uLS4uLi0uLi0uLi4uLi4tLi0tLS0tLS0tLS4tLi4uLS4tLi4tLi0uLS4uLi0uLi4uLi4tLi4tLi0uLS4tLi0uLS4tLi0tLS0tLS0tLS0uLS4tLi0uLi0tLS0tLS0tLS4uLS4tLi0tLS0tLi4uLS4tLi4tLi0uLS4tLi0uLi4uLi4tLi4tLi4uLS4tLi4uLS4tLi4tLi4uLi4tLi0uLS4tLi0uLi4tLi4tLi4tLi4uLS4tLi4uLS4tLi0tLS0tLS4tLi0uLS4tLi0uLi4tLS0tLS0tLS0uLS4tLi0uLS4tLi4tLi4uLi4tLi0uLS4tLi0uLi4tLi4uLi4tLi4uLS4tLS0tLS0tLS0tLi0uLi4uLi0uLS4tLi0uLi4tLi4uLS4tLi4uLi4tLi0uLS4tLi4tLi0uLi4uLi0uLS4tLi0uLi4tLi4uLS4uLi4uLi4tLi0uLi4tLi4tLi0uLi4uLi0uLS4tLi0uLS4tLi0uLS4uLi4uLS0tLS0tLS4tLi4tLi0uLS0tLS0tLS0tLS0tLS4tLS0tLS0tLS4uLi4uLi0uLi4uLi4uLi0uLi4uLi4uLS4tLi0uLS4tLi0uLS4uLi4uLi4uLS0tLS0tLS0tLS0uLi4uLi4uLi4tLi4uLS4tLi0uLS0tLS0tLS0tLi0uLi4uLi4uLi0tLS0tLS0tLS4tLi4uLS4uLi0uLS4uLi4uLi4uLi4uLi4uLi4uLi0uLi4uLi4uLi0tLS0uLS4uLi0uLS4uLi4uLi0tLS0tLS0tLS0tLS0uLi4uLi4uLi4tLi4uLS0tLS0tLS0uLi4uLi4uLi4uLi4uLi4uLi0uLS0tLS0tLS0tLS4uLS4uLi0uLi4uLi4uLi4uLi4uLi0tLS0tLS0uLi4uLi4uLi4uLi4uLlB1bG1vbmFyeSBWb2NhYgBCZXJtYW4AAEZpc2ggcmVzcGlyYXRvcnkgb3JnYW5zAF9fXyBib2R5LCBwZXJpcGhlcmFsIHNlbnNvciBvZiBhcnRlcmlhbCBQTzIARWdnIG1lbWJyYW5lIHRoYXQgc2VydmVzIGFzIHRoZSBlbWJyeW8ncyBsdW5nAF9fXyBzcGFjZSwgdmVudGlsYXRlZCBidXQgbm90IGV4Y2hhbmdpbmcgZ2FzAEVmZmVjdDogZGVveHlnZW5hdGVkIGJsb29kIGNhcnJpZXMgbW9yZSBDTzIAQXJ0ZXJpYWwgYmxvb2QgcEggYmVsb3cgbm9ybWFsAEhlbW9nbG9iaW4gYm91bmQgdG8gY2FyYm9uIG1vbm94aWRlAENlc3NhdGlvbiBvZiBicmVhdGhpbmcAQmxvb2QgdGhhdCBieXBhc3NlcyB2ZW50aWxhdGVkIGFsdmVvbGkATGF3IHJlbGF0aW5nIHByZXNzdXJlLCB3YWxsIHRlbnNpb24gYW5kIHJhZGl1cyBvZiBhIHNwaGVyZQBfX18gb3ZhbGUsIGZldGFsIG9wZW5pbmcgYmV0d2VlbiB0aGUgYXRyaWEARGlhZ3JhbSBwbG90dGluZyBiaWNhcmJvbmF0ZSBhZ2FpbnN0IHBIAF9fXyB2b2x1bWUsIGFpciBsZWZ0IGFmdGVyIGEgbWF4aW1hbCBleHBpcmF0aW9uAF9fXy1CcmV1ZXIgcmVmbGV4LCBzdHJldGNoLXRyaWdnZXJlZCBlbmQgb2YgaW5zcGlyYXRpb24AQWx2ZW9sYXIgcGhhZ29jeXRlIHRoYXQgZW5ndWxmcyBwYXJ0aWNsZXMAUmh5dGhtaWMgbGFyeW5nZWFsIHZpYnJhdGlvbiBvZiBjYXRzAF9fXyBlc2NhbGF0b3IsIGNsZWFycyBpbmhhbGVkIHBhcnRpY2xlcyBmcm9tIHRoZSBhaXJ3YXlzAF9fXyBveGlkZSwgdGhlIGNsYXNzaWMgcGVyZnVzaW9uLWxpbWl0ZWQgZ2FzAEFsdmVvbGFyIGVwaXRoZWxpYWwgY2VsbDsgdHlwZSBJSSBzZWNyZXRlcyBzdXJmYWN0YW50AFRpc3N1ZSBsYXllciBiZXR3ZWVuIGFsdmVvbGFyIGVwaXRoZWxpdW0gYW5kIGNhcGlsbGFyeSBlbmRvdGhlbGl1bQBGbHVpZCBhY2N1bXVsYXRpb24gdGhhdCB0aGlja2VucyB0aGUgZGlmZnVzaW9uIGJhcnJpZXIATGFib3JlZCBvciBkaWZmaWN1bHQgYnJlYXRoaW5nAENvbXBvdW5kcyBmb3JtZWQgd2hlbiBDTzIgYmluZHMgcHJvdGVpbiBhbWlubyBncm91cHMATGF3OiBkaXNzb2x2ZWQgZ2FzIGlzIHByb3BvcnRpb25hbCB0byBpdHMgcGFydGlhbCBwcmVzc3VyZQBOb3JtYWxseSBzdWJhdG1vc3BoZXJpYyBwcmVzc3VyZSBiZXR3ZWVuIGx1bmcgYW5kIGNoZXN0IHdhbGwAUGVwdGlkZSBjb252ZXJ0ZWQgdG8gaXRzIGFjdGl2ZSBmb3JtIGJ5IGx1bmcgZW5kb3RoZWxpYWwgQUNFAF9fXyBiYXNlLCB3aGF0IHJlbWFpbnMgYWZ0ZXIgYW4gYWNpZCBkb25hdGVzIGEgcHJvdG9uAEhpZ2gtYWx0aXR1ZGUgYm92aWQgYWRhcHRlZCB0byBsb3cgb3h5Z2VuAE5vcm1hbCwgcXVpZXQgYnJlYXRoaW5nAF9fXyB2b2x1bWUsIGFpciBtb3ZlZCBpbiBvbmUgbm9ybWFsIGJyZWF0aABMYXc6IHRvdGFsIHByZXNzdXJlIGlzIHRoZSBzdW0gb2YgcGFydGlhbCBwcmVzc3VyZXMARWxldmF0aW9uIHRoYXQgbG93ZXJzIGluc3BpcmVkIFBPMgBSYXBpZCBicmVhdGhpbmcARWxhc3RpYyB0ZW5kZW5jeSBvZiB0aGUgbHVuZyB0byBjb2xsYXBzZSBpbndhcmQAQ29udHJvbCBvZiBib2R5IHRlbXBlcmF0dXJlLCBhaWRlZCBpbiBkb2dzIGJ5IHBhbnRpbmcAX19fIHNoaWZ0LCBhbmlvbiBleGNoYW5nZWQgZm9yIGJpY2FyYm9uYXRlIGFjcm9zcyB0aGUgcmVkIGNlbGwgbWVtYnJhbmUAU21vb3RoLCBvcmRlcmx5IGFpcmZsb3cAUHVsc2UgX19fLCBub25pbnZhc2l2ZSBtZWFzdXJlbWVudCBvZiBTcE8yAFByZXNzdXJlIHVuaXQgZXF1YWwgdG8gMSBtbSBIZwBNYWluIGZvcm0gaW4gd2hpY2ggQ08yIHRyYXZlbHMgaW4gYmxvb2QAU2Vjb25kYXJ5IHJlc3BvbnNlIHRoYXQgcmV0dXJucyBwSCB0b3dhcmQgbm9ybWFsAEhhaXJsaWtlIHByb2plY3Rpb25zIHRoYXQgc3dlZXAgbXVjdXMAU2hhcGUgb2YgdGhlIG94eWhlbW9nbG9iaW4gZGlzc29jaWF0aW9uIGN1cnZlAE11dHVhbCBzdXBwb3J0IHRoYXQga2VlcHMgbmVpZ2hib3JpbmcgYWx2ZW9saSBvcGVuAEdhcy1leGNoYW5nZSBvcmdhbiBvZiB0aGUgbWFtbWFsaWFuIGZldHVzAENoYW5nZSBpbiB2b2x1bWUgcGVyIGNoYW5nZSBpbiBwcmVzc3VyZQBCbG9vZCBmbG93IHRocm91Z2ggYSBjYXBpbGxhcnkgYmVkAFR1YmVzIG9mIHRoZSBhdmlhbiBsdW5nIHdoZXJlIGdhcyBleGNoYW5nZSBvY2N1cnMAQ29sbGFwc2Ugb2YgYWx2ZW9saQBQb250aW5lIGNlbnRlciB0aGF0IHByb2xvbmdzIGluc3BpcmF0aW9uAF9fXyBveHlnZW4gdGhlcmFweSwgYnJlYXRoaW5nIE8yIGFib3ZlIGF0bW9zcGhlcmljIHByZXNzdXJlAElyb24tY29udGFpbmluZyBncm91cCB0aGF0IGJpbmRzIE8yAExvdyBoZW1vZ2xvYmluIGNvbmNlbnRyYXRpb24gdGhhdCByZWR1Y2VzIE8yIGNvbnRlbnQAT3h5Z2VuIGNhcnJpZXIgaW4gcmVkIGJsb29kIGNlbGxzAEluZmVjdGlvbiB0aGF0IGZpbGxzIGFsdmVvbGkgd2l0aCBmbHVpZCBhbmQgY2VsbHMAUGVyY2VudGFnZSBvZiBoZW1vZ2xvYmluIGJpbmRpbmcgc2l0ZXMgb2NjdXBpZWQgYnkgTzIAQ2FyYm9uIF9fXywgdGhlIGNsYXNzaWMgZGlmZnVzaW9uLWxpbWl0ZWQgZ2FzAEV4Y2hhbmdlIG9mIGdhc2VzIGJldHdlZW4gYW4gb3JnYW5pc20gYW5kIGl0cyBlbnZpcm9ubWVudABBaXIgaW4gdGhlIHBsZXVyYWwgc3BhY2UATXljb2JhY3RlcmlhbCBkaXNlYXNlIHRoYXQgc3Vydml2ZXMgaW5zaWRlIGFsdmVvbGFyIG1hY3JvcGhhZ2VzAENhcmRpYWMgdmVpbnMgZHJhaW5pbmcgaW50byB0aGUgbGVmdCBoZWFydCwgcGFydCBvZiBub3JtYWwgc2h1bnQATml0cm9nZW4gX19fLCBpbnRveGljYXRpb24gYXQgZGVwdGgAT3Bwb3NpdGlvbiB0byBhaXJmbG93LCBzZXQgbW9zdGx5IGJ5IGFpcndheSByYWRpdXMAU21hbGwgYWlyd2F5IHRoYXQgbGFja3MgY2FydGlsYWdlAF9fXyBwcmVzc3VyZSwgbWVhc3VyZWQgcmVsYXRpdmUgdG8gYXRtb3NwaGVyaWMARGV2aWNlIHRoYXQgbWVhc3VyZXMgbHVuZyB2b2x1bWVzAEluYWRlcXVhdGUgYWx2ZW9sYXIgdmVudGlsYXRpb24gdGhhdCByYWlzZXMgYXJ0ZXJpYWwgUENPMgBSZWxlYXNlIG9mIE8yIGZyb20gaGVtb2dsb2JpbiBhdCB0aGUgdGlzc3VlcwBOb3N0cmlscwBTdHJldGNoeSBwcm90ZWluIHRoYXQgZ2l2ZXMgdGhlIGx1bmcgaXRzIHJlY29pbABJbnRyYWNlbGx1bGFyIGFuZCB1cmluYXJ5IGJ1ZmZlcgBNZW1icmFuZSBsaW5pbmcgdGhlIGx1bmdzIGFuZCBjaGVzdCB3YWxsAEluY3JlYXNlZCB2ZW50aWxhdGlvbiBtYXRjaGVkIHRvIGhpZ2hlciBtZXRhYm9saWMgZGVtYW5kAEEtYSBfX18sIHRoZSBhbHZlb2xhci1hcnRlcmlhbCBQTzIgZGlmZmVyZW5jZQBTY3JvbGwtbGlrZSBuYXNhbCBib25lcyB0aGF0IHdhcm0gYW5kIGh1bWlkaWZ5IGluc3BpcmVkIGFpcgBFbGV2YXRlZCBibG9vZCBDTzIATG93IG94eWdlbiBpbiBhcnRlcmlhbCBibG9vZABCbHVpc2ggbXVjb3VzIG1lbWJyYW5lcyBmcm9tIGRlb3h5Z2VuYXRlZCBoZW1vZ2xvYmluAFYvUSBfX18sIHVuZXZlbiBtYXRjaGluZyBvZiB2ZW50aWxhdGlvbiBhbmQgcGVyZnVzaW9uAFJhcGlkLCBzaGFsbG93IGJyZWF0aGluZyBmb3IgZXZhcG9yYXRpdmUgY29vbGluZwBCaW5kaW5nIG9mIG9uZSBPMiBtYWtlcyBiaW5kaW5nIHRoZSBuZXh0IGVhc2llcgBQcm9jZXNzIHRoYXQgbG93ZXJzIGJsb29kIHBIAFBvbnRpbmUgY2VudGVyIHRoYXQgbGltaXRzIGluc3BpcmF0aW9uAERpc2Vhc2Ugd2l0aCBsb3N0IGVsYXN0aWMgcmVjb2lsIGFuZCBpbmNyZWFzZWQgY29tcGxpYW5jZQBDYXJib25pYyBfX18sIGVuenltZSB0aGF0IGh5ZHJhdGVzIENPMgBMYXcgZGVzY3JpYmluZyBkaWZmdXNpb24gYWNyb3NzIGEgbWVtYnJhbmUAX19fIHNpY2tuZXNzLCBnYXMgYnViYmxlcyBvbiByYXBpZCBhc2NlbnQAU2VsZi1zaW1pbGFyIGJyYW5jaGluZyBwYXR0ZXJuIHRoYXQgbXVsdGlwbGllcyBsdW5nIHN1cmZhY2UgYXJlYQBQaG9zcGhvbGlwaWQgbWl4dHVyZSB0aGF0IGxvd2VycyBhbHZlb2xhciBzdXJmYWNlIHRlbnNpb24AQ2FydGlsYWdlLXJpbmdlZCB3aW5kcGlwZQAA";
+function b64ToBuf(b64){const bin=atob(b64);const buf=new ArrayBuffer(bin.length);const v=new Uint8Array(buf);for(let i=0;i<bin.length;i++)v[i]=bin.charCodeAt(i);return buf;}
+
+// ---- wire up ----------------------------------------------------------------
+document.getElementById("btnDir").onclick=()=>{toggleDir();focusCur();};
+document.getElementById("btnCheck").onclick=check;
+document.getElementById("btnReveal").onclick=revealCell;
+document.getElementById("btnRevealAll").onclick=revealAll;
+document.getElementById("btnClear").onclick=clearAll;
+document.getElementById("btnPrint").onclick=buildPrintWindow;
+function buildPrintWindow(){
+  const w=window.open("","_blank");
+  if(!w){ alert("Pop-up blocked. Allow pop-ups for this page to print, or use your browser's File > Print."); return; }
+  const cells=[];
+  for(let r=0;r<M.H;r++){const row=[];for(let c=0;c<M.W;c++){
+    row.push(M.black(r,c)?`<td class="b"></td>`:`<td>${M.num[r][c]?`<span>${M.num[r][c]}</span>`:""}</td>`);
+  }cells.push("<tr>"+row.join("")+"</tr>");}
+  const list=(slots,clue)=>slots.map(s=>`<li><b>${s.num}</b> ${(clue[s.num]||"").replace(/</g,"&lt;")}</li>`).join("");
+  // Size the grid to a fixed printed width (~3.4in) regardless of grid size.
+  const cellPx=Math.max(14, Math.min(26, Math.round(330/M.W)));
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${(P.title||"Crossword").replace(/</g,"&lt;")}</title>
+  <style>
+    @page{margin:0.5in}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body{font-family:Georgia,serif;margin:0;color:#000}
+    h1{font-size:20px;margin:0 0 1px}.by{color:#333;font-size:12px;margin:0 0 10px}
+    .grid-wrap{float:right;margin:0 0 8px 14px}
+    table{border-collapse:collapse;border:2px solid #000}
+    td{width:${cellPx}px;height:${cellPx}px;border:0.75px solid #000;position:relative;text-align:center;background:#fff}
+    td.b{background:#000 !important}
+    td span{position:absolute;top:0;left:1px;font-size:${Math.max(6,Math.round(cellPx*0.32))}px;line-height:1;font-family:Helvetica,Arial,sans-serif}
+    .clues{column-count:4;column-gap:14px;font-size:10.5px;line-height:1.28}
+    h2{font-size:12px;border-bottom:1px solid #000;padding-bottom:1px;margin:0 0 3px;break-after:avoid}
+    h2.dwn{margin-top:6px}
+    ol{list-style:none;padding:0;margin:0 0 4px}
+    li{margin:1px 0;break-inside:avoid;padding-left:18px;text-indent:-18px}
+    li b{display:inline-block;width:16px;text-indent:0;font-variant-numeric:tabular-nums}
+  </style></head><body>
+    <h1>${(P.title||"Crossword").replace(/</g,"&lt;")}</h1>
+    <p class="by">${(P.author||"").replace(/</g,"&lt;")} ${P.copyright?"· "+P.copyright.replace(/</g,"&lt;"):""}</p>
+    <div class="grid-wrap"><table>${cells.join("")}</table></div>
+    <div class="clues">
+      <h2>Across</h2><ol>${list(M.acrossSlots,M.acrossClue)}</ol>
+      <h2 class="dwn">Down</h2><ol>${list(M.downSlots,M.downClue)}</ol>
+    </div>
+    <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>
+  </body></html>`);
+  w.document.close();
+}
+load(parsePuz(b64ToBuf(PUZ_B64)));
+window.addEventListener("resize",sizeCells);
+</script>
+</body>
+</html>
