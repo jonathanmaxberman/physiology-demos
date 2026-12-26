@@ -15,6 +15,7 @@ Single-file interactive demos for teaching veterinary physiology (Rowan Universi
 | Red Cell Run (game) | `red-cell/` | Pulmonary |
 | Dust Runner (game) | `dust-runner/` | Pulmonary |
 | Mind the Gap (game) | `mind-the-gap/` | Pulmonary |
+| Wasted Breath (game) | `wasted-breath/` | Pulmonary |
 | Run the Rumen (game) | `rumen/` | GI |
 
 ## Hosting
