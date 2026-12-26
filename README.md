@@ -14,6 +14,7 @@ Single-file interactive demos for teaching veterinary physiology (Rowan Universi
 | Ride a boat through the nephron (game) | `nephron/` | Renal |
 | Red Cell Run (game) | `red-cell/` | Pulmonary |
 | Dust Runner (game) | `dust-runner/` | Pulmonary |
+| Mind the Gap (game) | `mind-the-gap/` | Pulmonary |
 | Run the Rumen (game) | `rumen/` | GI |
 
 ## Hosting
