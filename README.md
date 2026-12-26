@@ -13,6 +13,7 @@ Single-file interactive demos for teaching veterinary physiology (Rowan Universi
 | FRC is the oxygen tank between breaths | `apnea.html` | Pulmonary 01, Overview |
 | Ride a boat through the nephron (game) | `nephron/` | Renal |
 | Red Cell Run (game) | `red-cell/` | Pulmonary |
+| Dust Runner (game) | `dust-runner/` | Pulmonary |
 
 ## Hosting
 
