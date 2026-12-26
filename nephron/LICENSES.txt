@@ -1,8 +1,9 @@
-Boat in the Nephron: licenses and credits
+Boat in the Nephron and Red Cell Run: licenses and credits
 
 Nephron model (map): "Nephron" by aymanba, https://sketchfab.com/3d-models/nephron-6d0a59a1706543a1b400eae82f582c86
   CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ (simplified from the original)
 Boats and interface sounds: Kenney, CC0
+  (Red Cell Run uses the interface sounds only; it has no downloaded models or textures.)
 Water loop: TyberiusGames, CC0
 Transporter shapes: RCSB Protein Data Bank 1J4N, 4NEF, 7VSI, 7X2U, 6PZT, 8FHO, 6BQN, CC0
 
