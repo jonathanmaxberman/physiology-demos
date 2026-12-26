@@ -11,6 +11,7 @@ Single-file interactive demos for teaching veterinary physiology (Rowan Universi
 | Air flows in because the chest pulls: Ppl, PA, PL | `pressures.html` | Pulmonary 02, Pressure–volume |
 | Halve the radius, multiply resistance by 16 | `resistance.html` | Pulmonary 02, Pressure–volume |
 | FRC is the oxygen tank between breaths | `apnea.html` | Pulmonary 01, Overview |
+| Ride a boat through the nephron (game) | `nephron/` | Renal |
 
 ## Hosting
 
