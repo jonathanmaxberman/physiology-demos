@@ -17,7 +17,7 @@ Single-file interactive demos for teaching veterinary physiology (Rowan Universi
 | Mind the Gap (game) | `mind-the-gap/` | Pulmonary |
 | Wasted Breath (game) | `wasted-breath/` | Pulmonary |
 | Acid Test (game) | `acid-test/` | Acid-base |
-| Pump House (game) | `pump-house/` | GI epithelial transport |
+| Gut Check (game) | `gut-check/` | GI epithelial transport |
 | Run the Rumen (game) | `rumen/` | GI |
 
 ## Hosting
