@@ -154,17 +154,18 @@ const fmt=(n,d=1)=>n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFrac
 const ml=v=>v>=1000?`${fmt(v/1000,2)} L`:`${Math.round(v)} mL`;
 const vco2=k=>{const b=BASE[k];return 40*(b[1]*(b[2]-b[3]-b[4]-b[5])/1000)/0.863};
 $("chips").innerHTML=P.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${p[0]}</button>`).join("");
-const setRanges=()=>{const b=BASE[st.b],top=Math.max(b[2]*2.4,st.vt);$("vt").max=Math.round(top);$("an").max=Math.round(b[2]*1.2);$("eq").max=Math.round(b[2]*0.6);$("al").max=Math.round(b[2]*0.8);const stp=b[2]>2000?10:1;["vt","an","eq","al"].forEach(id=>$(id).step=stp)};
+const setRanges=()=>{const b=BASE[st.b],top=Math.max(b[2]*2.2,st.vt);$("vt").max=Math.round(top);$("an").max=Math.round(b[3]*2);$("eq").max=Math.round(b[2]*0.6);$("al").max=Math.round(b[2]*0.8);const stp=b[2]>2000?10:1;["vt","an","eq","al"].forEach(id=>$(id).step=stp)};
 const load=i=>{const p=P[i];Object.assign(st,{i,f:p[1],vt:p[2],an:p[3],eq:p[4],al:p[5],b:p[6]});setRanges();["f","vt","an","eq","al"].forEach(k=>$(k).value=st[k]);render()};
 const svg=$("svg");let phase=0;
 const draw=()=>{
 const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
-// Fixed scale per animal: the alveolar compartment is drawn as a constant volume (2.4 x resting VT,
-// the top of the VT slider), so changing the breath moves only the fresh-air front, not the lung.
-const b=BASE[st.b],SAC=2.4*b[2],pipeVol=st.eq+st.an;
-const x0=24,x1=W-24,cy=H*0.46,ph=Math.min(46,H*0.16);
-const total=pipeVol+SAC,s=(x1-x0)/Math.max(b[3]+SAC,total);
-const xe=x0+st.eq*s,xa=xe+st.an*s,xend=x0+total*s;
+// Fixed scale per animal: the alveolar compartment is a constant volume (2.2 x resting VT, the top of the
+// VT slider), anchored at the right, and the scale leaves room for the longest airway the sliders allow.
+// A bigger breath moves only the fresh-air front; more dead space lengthens the tube; the lung never resizes.
+const b=BASE[st.b],SAC=2.2*b[2],pipeVol=st.eq+st.an,PMAX=2*b[3]+0.6*b[2];
+const m0=24,x1=W-24,cy=H*0.46,ph=Math.min(46,H*0.16);
+const total=pipeVol+SAC,s=(x1-m0)/Math.max(PMAX+SAC,total);
+const x0=x1-total*s,xe=x0+st.eq*s,xa=xe+st.an*s,xend=x1;
 const sacH=Math.min(H*0.62,190),sy=cy-sacH/2;
 const deadW=st.al*s;
 const front=x0+Math.min(st.vt,total)*s*phase;
@@ -184,8 +185,9 @@ g+=(fx>W-170?lbl(fx-6,sy-24,"fresh air reaches here","end"):lbl(Math.max(fx,90),
 const ly=cy+ph/2+22;
 if(st.eq>0&&xe-x0>60)g+=lbl((x0+xe)/2,ly,"equipment");
 if(xa-xe>60)g+=lbl((xe+xa)/2,ly,W<520?"anatomic":"anatomic dead space");
-else if(xa-xe>2){const mx=(xe+xa)/2,by=sy+sacH+20;g+=`<line x1="${mx}" x2="${mx}" y1="${cy+ph/2+2}" y2="${by-14}" style="stroke:var(--mute)" stroke-width="1.5"/>`+lbl(x0,by,"anatomic dead space","start")}
-if(xend-xa-deadW>90)g+=lbl(Math.max(xa+deadW+(xend-xa-deadW)/2,xa-xe>60?0:x0+230),sy+sacH+20,"perfused alveoli");
+let aEnd=0;
+if(xa-xe<=60&&xa-xe>2){const mx=(xe+xa)/2,by=sy+sacH+20,lx=Math.max(m0,mx-140);aEnd=lx+160;g+=`<line x1="${mx}" x2="${mx}" y1="${cy+ph/2+2}" y2="${by-14}" style="stroke:var(--mute)" stroke-width="1.5"/>`+lbl(lx,by,"anatomic dead space","start")}
+if(xend-xa-deadW>90)g+=lbl(Math.max(xa+deadW+(xend-xa-deadW)/2,aEnd+60),sy+sacH+20,"perfused alveoli");
 if(deadW>70)g+=lbl(xa+deadW/2,sy+sacH+20,"alveolar dead space");
 svg.innerHTML=g;
 };
