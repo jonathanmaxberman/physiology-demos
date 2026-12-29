@@ -18,6 +18,7 @@ Single-file interactive demos for teaching veterinary physiology (Rowan Universi
 | Wasted Breath (game) | `wasted-breath/` | Pulmonary |
 | Acid Test (game) | `acid-test/` | Acid-base |
 | Gut Check (game) | `gut-check/` | GI epithelial transport |
+| Worth Its Salt (game) | `worth-its-salt/` | Renal tubular transport |
 | Run the Rumen (game) | `rumen/` | GI |
 
 ## Hosting
