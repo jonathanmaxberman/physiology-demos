@@ -159,9 +159,11 @@ const load=i=>{const p=P[i];Object.assign(st,{i,f:p[1],vt:p[2],an:p[3],eq:p[4],a
 const svg=$("svg");let phase=0;
 const draw=()=>{
 const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
-const vd=st.an+st.eq+st.al,pipeVol=st.eq+st.an,alvVol=Math.max(st.vt-pipeVol,st.al+st.vt*0.15,0.3*Math.max(st.vt,pipeVol));
+// Fixed scale per animal: the alveolar compartment is drawn as a constant volume (2.4 x resting VT,
+// the top of the VT slider), so changing the breath moves only the fresh-air front, not the lung.
+const b=BASE[st.b],SAC=2.4*b[2],pipeVol=st.eq+st.an;
 const x0=24,x1=W-24,cy=H*0.46,ph=Math.min(46,H*0.16);
-const total=pipeVol+alvVol,s=(x1-x0)/Math.max(total,st.vt);
+const total=pipeVol+SAC,s=(x1-x0)/Math.max(b[3]+SAC,total);
 const xe=x0+st.eq*s,xa=xe+st.an*s,xend=x0+total*s;
 const sacH=Math.min(H*0.62,190),sy=cy-sacH/2;
 const deadW=st.al*s;
@@ -171,7 +173,7 @@ let g=`<defs><clipPath id="cp"><rect x="${x0}" y="${cy-ph/2}" width="${Math.max(
 if(st.eq>0)g+=`<rect x="${x0}" y="${cy-ph/2}" width="${xe-x0}" height="${ph}" rx="6" fill="url(#ht)"/>`;
 g+=`<rect x="${xe}" y="${cy-ph/2}" width="${Math.max(0,xa-xe)}" height="${ph}" style="fill:var(--pipe)"/>`;
 g+=`<rect x="${xa}" y="${sy}" width="${Math.max(8,xend-xa)}" height="${sacH}" rx="${Math.min(40,sacH/3)}" style="fill:var(--alv)" opacity=".85"/>`;
-if(deadW>1)g+=`<rect x="${xend-deadW}" y="${sy}" width="${deadW}" height="${sacH}" style="fill:var(--dead)" clip-path="url(#cp)"/>`;
+if(deadW>1)g+=`<rect x="${xa}" y="${sy}" width="${deadW}" height="${sacH}" style="fill:var(--dead)" clip-path="url(#cp)"/>`;
 // alveolar bubbles for texture
 for(let k=0;k<26;k++){const r=(k*7919)%97/97,q=(k*104729)%89/89;const bx=xa+10+(xend-xa-20)*r,by=sy+14+(sacH-28)*q;if(bx<xend-6)g+=`<circle cx="${bx}" cy="${by}" r="${Math.min(14,sacH/9)}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>`}
 g+=`<rect x="${x0}" y="${sy-4}" width="${Math.max(0,front-x0)}" height="${sacH+8}" style="fill:var(--air)" opacity=".38" clip-path="url(#cp)"/>`;
@@ -182,8 +184,9 @@ g+=(fx>W-170?lbl(fx-6,sy-24,"fresh air reaches here","end"):lbl(Math.max(fx,90),
 const ly=cy+ph/2+22;
 if(st.eq>0&&xe-x0>60)g+=lbl((x0+xe)/2,ly,"equipment");
 if(xa-xe>60)g+=lbl((xe+xa)/2,ly,W<520?"anatomic":"anatomic dead space");
-if(xend-xa>90)g+=lbl(xa+(xend-xa-deadW)/2,sy+sacH+20,"perfused alveoli");
-if(deadW>70)g+=lbl(xend-deadW/2,sy+sacH+20,"alveolar dead space");
+else if(xa-xe>2){const mx=(xe+xa)/2,by=sy+sacH+20;g+=`<line x1="${mx}" x2="${mx}" y1="${cy+ph/2+2}" y2="${by-14}" style="stroke:var(--mute)" stroke-width="1.5"/>`+lbl(x0,by,"anatomic dead space","start")}
+if(xend-xa-deadW>90)g+=lbl(Math.max(xa+deadW+(xend-xa-deadW)/2,xa-xe>60?0:x0+230),sy+sacH+20,"perfused alveoli");
+if(deadW>70)g+=lbl(xa+deadW/2,sy+sacH+20,"alveolar dead space");
 svg.innerHTML=g;
 };
 const ro=new ResizeObserver(draw);ro.observe(svg);
