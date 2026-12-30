@@ -30,3 +30,11 @@ Settings → Pages → Deploy from branch → `main` / root. Demos then live at 
 - Barometric pressure: West JB. Prediction of barometric pressures at high altitudes with the use of model atmospheres. J Appl Physiol 1996;81:1850–4.
 - Water vapor pressure: Antoine equation for water.
 - Dead space fractions (dog ~33%, cattle/horses 50–75%): Cunningham's Textbook of Veterinary Physiology, 6th ed., Ch. 45.
+
+## License and contact
+
+- Code: MIT License, see `LICENSE`.
+- Teaching content (cases, wording, diagrams, artwork): CC BY 4.0, see `LICENSE-CONTENT.md`. Use it in your own course, adapt it, and give credit.
+- Parts made by other people keep their own licenses: see `CREDITS.md`.
+
+Jonathan M. Berman, PhD. Reach me at bermanj@rowan.edu.
