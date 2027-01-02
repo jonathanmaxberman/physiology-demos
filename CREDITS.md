@@ -11,7 +11,7 @@ Rowan University. Reach me at bermanj@rowan.edu.
   Every game loads the engine from `nephron/`.
 - **Interface sounds** by Kenney, https://kenney.nl. CC0.
 
-## Boat in the Nephron (`nephron/`)
+## Boat the Nephron (`nephron/`)
 
 - **Nephron model** (the map): "Nephron" by aymanba,
   https://sketchfab.com/3d-models/nephron-6d0a59a1706543a1b400eae82f582c86.
@@ -35,5 +35,6 @@ Rowan University. Reach me at bermanj@rowan.edu.
 
 ## Sources of the numbers
 
-The sources behind the single-page demos are listed in the README. For the sources behind a game's
-numbers, write to me.
+The sources behind the single-page demos are listed in the README. The games' formulas and mechanisms
+were checked against Klein BG, ed. Cunningham's Textbook of Veterinary Physiology, 5th ed. Elsevier
+Saunders; 2013. Some numbers come from research papers instead; for those, write to me.

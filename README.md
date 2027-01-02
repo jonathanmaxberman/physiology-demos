@@ -11,7 +11,7 @@ Single-file interactive demos for teaching veterinary physiology (Rowan Universi
 | Air flows in because the chest pulls: Ppl, PA, PL | `pressures.html` | Pulmonary 02, Pressure–volume |
 | Halve the radius, multiply resistance by 16 | `resistance.html` | Pulmonary 02, Pressure–volume |
 | FRC is the oxygen tank between breaths | `apnea.html` | Pulmonary 01, Overview |
-| Ride a boat through the nephron (game) | `nephron/` | Renal |
+| Boat the Nephron (game) | `nephron/` | Renal |
 | Red Cell Run (game) | `red-cell/` | Pulmonary |
 | Dust Runner (game) | `dust-runner/` | Pulmonary |
 | Mind the Gap (game) | `mind-the-gap/` | Pulmonary |
@@ -30,6 +30,7 @@ Settings → Pages → Deploy from branch → `main` / root. Demos then live at 
 - Barometric pressure: West JB. Prediction of barometric pressures at high altitudes with the use of model atmospheres. J Appl Physiol 1996;81:1850–4.
 - Water vapor pressure: Antoine equation for water.
 - Dead space fractions (dog ~33%, cattle/horses 50–75%): Cunningham's Textbook of Veterinary Physiology, 6th ed., Ch. 45.
+- Games: formulas and mechanisms were checked in January 2027 against Klein BG, ed. Cunningham's Textbook of Veterinary Physiology, 5th ed. Elsevier Saunders; 2013 (chapters 27–31, 41–48, 50, 52 and 53). Where a game uses a number from a research paper in place of the textbook's, that is on purpose: dog dead space under anesthesia and panting rate (Wasted Breath), resting cardiac output (Special Delivery), tubule fluid pH (Boat the Nephron), the heat-stable E. coli toxin acting through cGMP (Gut Check), the anion gap limit (Acid Test).
 
 ## License and contact
 
